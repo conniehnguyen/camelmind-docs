@@ -1,0 +1,635 @@
+---
+title: Apply Rate Limit to the MCP Server
+description: Limit how often AI assistants can call your CamelMind MCP server at your proxy or in the app with the beforeToolCall hook.
+---
+
+CamelMind's [MCP server](/guides/mcp-server) does not apply a built-in <Tooltip text="A rate limit controls how often an MCP client can send requests or call tools on your server.">rate limit</Tooltip>. You choose the limit based on how your MCP server is used, who connects to it, and what each request costs.
+
+If you are new to MCP, start with the basic idea:
+
+For example, you might want to:
+
+- Stop a client from sending thousands of requests to `/mcp` in a short period.
+- Allow each network 10 `search` and `fetch` calls per day.
+- Give authenticated users a higher allowance than anonymous users.
+- Give users with a `partner` role a higher allowance.
+- Prevent a temporary Redis outage from taking the MCP server offline.
+
+The right implementation depends on what you want to limit.
+
+---
+
+## How rate limiting fits into MCP
+
+An MCP server exposes tools that an AI assistant can discover and call. The assistant first connects to the server and discovers the available tools. When it needs information, it sends a tool call such as `search` or `fetch`.
+
+For a remote CamelMind MCP server, those messages travel through your HTTP infrastructure before they reach your application.
+
+A simplified request flow looks like this:
+
+```text
+AI assistant
+     │
+     │ MCP request
+     ▼
+┌───────────────┐
+│ Proxy / CDN   │  ← Limit HTTP requests here
+└───────┬───────┘
+        │
+        │ /mcp
+        ▼
+┌─────────────────────┐
+│ CamelMind MCP server│
+│                     │
+│ beforeToolCall      │  ← Limit tool calls here
+└──────────┬──────────┘
+           │
+           ▼
+      search / fetch
+```
+
+This gives you two places to enforce a limit:
+
+| Layer | What it limits | Use it when |
+|---|---|---|
+| Proxy or CDN | HTTP requests to `/mcp` | You want to protect the server from request floods |
+| `beforeToolCall` hook | MCP `search` and `fetch` calls | You want to enforce a usage allowance |
+
+These layers solve different problems. A proxy protects the HTTP endpoint. The hook lets your application enforce a policy such as "10 tool calls per day per user."
+
+For most deployments, the common practice is to use both: a generous proxy limit for protection and an application limit for usage policies.
+
+<Callout type="note">
+  Rate limiting controls how often a caller can use the MCP server. It does not control which content the caller can access. The MCP index determines which pages are available, and private mode also applies the caller's roles.
+</Callout>
+
+---
+
+## Choose what to limit
+
+
+Before configuring rate limits, decide whether you need to limit **HTTP requests** at the infrastructure layer or **MCP tool calls** at the application layer.
+
+=== "Option A: Limit Requests (Proxy / CDN)"
+
+A proxy or CDN evaluates incoming HTTP requests before they reach CamelMind.
+
+* **Best For:** Protecting your server from traffic spikes, request floods, and DoS attacks.
+* **Scope:** Applies to all traffic sent to `/mcp`, including protocol operations like tool discovery (`tools/list`).
+* **Example Rule:** Allow a maximum of 30 requests per minute per IP address.
+
+--> **Next step**: [Limit requests at the proxy](#limit-requests-at-the-proxy).
+
+=== "Option B: Limit Tool Calls (Application Hook)"
+
+The `ai.mcp.beforeToolCall` hook controls actual execution of CamelMind tools (`search` and `fetch`).
+
+* **Best For:** Enforcing usage allowances, setting role-based limits, or providing friendly error messages to the AI assistant when a limit is reached.
+* **Scope:** Runs only before `search` or `fetch` execution; it does not block connection or tool-discovery requests.
+* **Example Rule:** Allow 100 tool calls per day per authenticated user (or 500 for partner roles).
+
+--> **Next step**: [Limit tool calls in the app](#limit-tool-calls-in-the-app).
+
+===
+
+---
+
+## Limit Requests at the Proxy
+
+A proxy or CDN rate-limits incoming HTTP requests to `/mcp` at the network boundary before they reach your CamelMind application—protecting your infrastructure without requiring any application code changes.
+
+<Callout type="tip">
+Restrict rate-limiting rules specifically to `POST /mcp` requests so standard documentation page views remain unaffected.
+</Callout>
+
+
+=== "nginx"
+
+Configure `limit_req_zone` to set a rate limit and burst allowance. Excess requests automatically receive an `HTTP 429 (Too Many Requests)` status:
+
+```nginx
+limit_req_zone $binary_remote_addr zone=mcp:10m rate=30r/m;
+
+location = /mcp {
+    limit_req zone=mcp burst=10 nodelay;
+    limit_req_status 429;
+    proxy_pass [http://127.0.0.1:3000](http://127.0.0.1:3000);
+}
+```
+
+<Callout type="note">
+nginx supports rates per second (r/s) or minute (r/m), but does not support 24-hour window allowances. Use the application hook for daily usage quotas.
+</Callout>
+
+=== "Cloudflare & CDNs"
+
+Create a custom rate-limiting rule matching the following criteria:
+
+* **Path**: `/mcp`
+* **Method**: `POST`
+* **Key**: Client IP address
+* **Action**: Block or HTTP 429 once the threshold is exceeded
+
+Check your CDN plan limits, as supported counting windows vary by provider tier.
+
+=== "Kubernetes (ingress-nginx)"
+
+Isolate /mcp onto its own dedicated Ingress resource and apply rate-limiting annotations:
+
+```yaml
+nginx.ingress.kubernetes.io/limit-rpm: "30"
+```
+
+Isolating `/mcp` to a separate Ingress prevents rate limits from inadvertently throttling standard documentation pages.
+
+
+===
+
+### Proxy limit considerations
+
+Proxy limits return an HTTP 429 status code, which MCP clients render as generic request errors. If you need to return actionable failure messages to the AI assistant, use the Application Hook instead.
+
+
+---
+
+## Limit tool calls in the app
+
+Use the `ai.mcp.beforeToolCall` hook to enforce application-level usage limits on `search` and `fetch` calls. Unlike proxy limits, this hook lets you enforce fine-grained policies, such as user allowances, role-based quotas, or tool-specific costs, and return friendly error messages to the AI assistant.
+
+### Hook decision signature
+
+The hook receives context about the caller and must return a decision object:
+
+| Context Field | Description |
+| :--- | :--- |
+| `tool` | `"search"` or `"fetch"` |
+| `mode` | `"public"` or `"private"` |
+| `ip` | Client IP address (if `ai.mcp.clientIp` is configured; otherwise `null`) |
+| `user` | Stable hash of the user ID in private mode (`null` in public mode) |
+| `roles` | Array of assigned roles in private mode (empty array in public mode) |
+| `requestId` | Unique server log request ID |
+| `request` | Incoming HTTP request object (read-only headers) |
+
+**Return values:**
+* **Allow execution:** Return `{ allow: true }`.
+* **Deny execution:** Return `{ allow: false, message: "...", retryAfterSeconds: 3600 }`. Denied calls trigger a `RATE_LIMITED` error containing your message so the assistant can inform the user.
+
+
+### Core configuration decisions
+
+Building your application rate-limiter involves four key architectural choices:
+
+| **Configuration** | **Options** | **Description** |
+|---|---|---|
+| **Rate-Limit Key** | **Public Mode:** `ctx.ip`<br /><br />**Private Mode:** `ctx.user` | Use `ctx.ip` to group requests by client network in public mode.<br /><br />Use `ctx.user` (the stable user hash) to track accounts across devices in private mode. |
+| **Allowance Policy & Tool Costs** | Quotas or weighted tool costs | Assign different quotas or weigh tools by resource intensity.<br /><br />For example, use different allowances for standard and partner roles, or assign `search = 1 unit` and `fetch = 2 units`. |
+| **Storage Location** | **In-Memory**<br /><br />**Redis / Shared Store** | **In-Memory:** Ideal for local development, but resets on restart and does not scale across multiple server replicas.<br /><br />**Redis / Shared Store:** Recommended for production to persist quotas and share state across instances. |
+| **Outage Behavior** | **Fail-Open (Default)**<br /><br />**Fail-Closed** | **Fail-Open:** If the limiter service, such as Redis, experiences an outage, CamelMind logs an `mcp.hook_error` and allows calls to proceed.<br /><br />**Fail-Closed:** Wrap your hook logic in a `try/catch` block and explicitly return `{ allow: false }` to deny traffic during a limiter failure. |
+
+---
+
+## Choose the rate-limit key
+
+The rate-limit key determines how CamelMind groups incoming traffic to share a usage allowance. Your choice depends entirely on whether your MCP server operates in **public** or **private** mode.
+
+=== "Public Mode: Use the IP address"
+
+Because a public MCP server does not require user authentication, rate limits must rely on the caller's network IP address.
+
+* **How it works**: Each unique network source is tracked independently.
+  ```text
+  203.0.113.9  → 10 calls/day
+  203.0.113.10 → 10 calls/day
+  203.0.113.11 → 10 calls/day
+  ```
+* **Limitation**: Multiple users sharing a network infrastructure (such as an office, university, VPN, or mobile carrier) share a single allowance pool.
+
+**Configuring trusted client IPs:**
+
+Because a reverse proxy or CDN sits in front of your application, configure `ai.mcp.clientIp` in your configuration to securely read the original client address from trusted proxy headers (such as `x-forwarded-for`):
+
+```ts
+mcp: {
+  enabled: true,
+  mode: "public",
+  clientIp: {
+    header: "x-forwarded-for",
+    trustedProxies: 1,
+  },
+},
+```
+<Callout type="warning">
+Never trust client-controlled headers directly. Always ensure your edge proxy or CDN overwrites the forwarded IP header to prevent users from spoofing their address and bypassing rate limits. If left unconfigured, `ctx.ip` will evaluate to `null`.
+</Callout>
+
+
+=== "Private Mode: Use the User ID hash"
+
+A private MCP server authenticates individual users, allowing you to use a stable user hash (`ctx.user`) as the key:
+
+```ts
+const key = ctx.user;
+```
+
+* **Why it's better**: `ctx.user` provides a secure, consistent identifier across devices without exposing underlying user IDs.
+
+* **Benefit**: This ensures fair, individual quotas rather than grouping users by shared network IPs.
+
+===
+
+---
+
+
+## Choose where to store the counter
+
+Once you know who to limit, you need a storage backend to track their usage count:
+
+```text
+Caller
+  │
+  │ "Who am I?"
+  ▼
+Rate-limit key
+  │
+  │ "How many calls have I made?"
+  ▼
+Counter
+  │
+  ├── In application memory
+  │
+  └── Shared store such as Redis
+```
+
+CamelMind does not manage rate-limit counters. Your application hook owns the counter and chooses where to persist it:
+
+=== "Use memory for local testing"
+
+An in-memory counter is simple and convenient for local development, but it comes with two major limitations:
+
+- **Ephemeral**: Counters reset every time your application restarts.
+
+- **Isolated**: Multiple application replicas or server instances do not share state.
+
+=== "Use Redis for production"
+
+Use Redis (or another shared key-value store) for production deployments when:
+
+- Your app runs across multiple horizontal replicas.
+
+- Limits must persist across application restarts and deployments.
+
+- You need longer-lived quotas, such as daily or weekly rolling windows.
+
+===
+
+---
+
+## Add the rate-limit hook
+
+Wire your rate-limiting module into `camelmind.config.ts` using the `ai.mcp.beforeToolCall` hook:
+
+```ts
+// camelmind.config.ts
+mcp: {
+  enabled: true,
+  mode: "public",
+  clientIp: {
+    header: "x-forwarded-for",
+    trustedProxies: 1,
+  },
+  beforeToolCall: async (ctx) =>
+    (await import("./lib/mcp-limit")).check(ctx),
+},
+```
+
+Using `await import()` loads your rate-limiting module on demand only when an MCP tool call occurs.
+
+This keeps heavy dependencies (like Redis clients) completely out of unrelated code paths. For example, `camelmind.config.ts` is also parsed by your proxy setup and build scripts, where loading a top-level Redis client would unnecessarily allocate connections and slow down execution.
+
+<Details summary="Example: daily allowance with Upstash Redis">
+
+The following example allows 10 tool-call units per 24-hour window for each IP-based network key.
+
+Install the required packages:
+
+```bash
+npm install @upstash/ratelimit @upstash/redis
+```
+
+Then create the limiter:
+
+```ts
+// lib/mcp-limit.ts
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+import { ipRateKey } from "@/lib/mcp/client-ip";
+import type {
+  McpToolCallContext,
+  McpToolCallDecision,
+} from "@/lib/config";
+
+const limiter = new Ratelimit({
+  redis: Redis.fromEnv(),
+  limiter: Ratelimit.fixedWindow(10, "24 h"),
+  prefix: "mcp",
+});
+
+export async function check(
+  ctx: McpToolCallContext,
+): Promise<McpToolCallDecision> {
+  const key = ipRateKey(ctx.ip);
+
+  if (!key) return { allow: true };
+
+  const { success, reset } = await limiter.limit(key);
+
+  if (success) return { allow: true };
+
+  return {
+    allow: false,
+    message: "Daily limit reached for this network. Try again tomorrow.",
+    retryAfterSeconds: Math.max(
+      1,
+      Math.ceil((reset - Date.now()) / 1000),
+    ),
+  };
+}
+```
+
+`ipRateKey` is exported from `lib/mcp/client-ip.ts`. It keeps IPv4 addresses intact and groups IPv6 addresses by `/64`.
+
+</Details>
+
+<Details summary="Example: Redis with ioredis">
+
+You can also implement a fixed-window limiter directly with Redis:
+
+```ts
+// lib/mcp-limit.ts
+import Redis from "ioredis";
+import { ipRateKey } from "@/lib/mcp/client-ip";
+import type {
+  McpToolCallContext,
+  McpToolCallDecision,
+} from "@/lib/config";
+
+const redis = new Redis(process.env.REDIS_URL!);
+
+const LIMIT = 10;
+const WINDOW_SECONDS = 24 * 60 * 60;
+
+export async function check(
+  ctx: McpToolCallContext,
+): Promise<McpToolCallDecision> {
+  const key = ipRateKey(ctx.ip);
+
+  if (!key) return { allow: true };
+
+  const redisKey = `mcp:${key}`;
+  const count = await redis.incr(redisKey);
+
+  if (count === 1) {
+    await redis.expire(redisKey, WINDOW_SECONDS);
+  }
+
+  if (count <= LIMIT) {
+    return { allow: true };
+  }
+
+  const ttl = await redis.ttl(redisKey);
+
+  return {
+    allow: false,
+    message: "Daily limit reached for this network. Try again tomorrow.",
+    retryAfterSeconds: ttl > 0 ? ttl : WINDOW_SECONDS,
+  };
+}
+```
+
+For high-concurrency workloads, use a Redis transaction or Lua script if you need the counter increment and expiration to behave as one atomic operation.
+
+</Details>
+
+---
+
+## Decide what happens when the limit is reached
+
+When a caller exhausts their allowance, your hook must deny the tool call and return a helpful response object:
+
+For example:
+
+```ts
+return {
+  allow: false,
+  message: "Daily limit reached for this network. Try again tomorrow.",
+  retryAfterSeconds: 3600,
+};
+```
+
+The three important pieces are:
+
+| Field | Purpose |
+|---|---|
+| `allow: false` | Stops the tool call |
+| `message` | Explains what happened and guides the assistant on what to tell the user. |
+| `retryAfterSeconds` | Informs the caller when they can safely try again.|
+
+Keep the message actionable, such as 'Daily limit reached. Try again tomorrow.'
+
+Avoid generic messages such as 'Error 429.'
+
+---
+
+## Decide what happens when the hook fails
+
+It is important to distinguish between a **normal rate limit denial** (when a caller exceeds their quota) and an **infrastructure failure** (when your rate-limiting backend, such as Redis, goes offline).
+
+```text
+Caller reaches limit ──► Normal denial (RATE_LIMITED error)
+
+Redis goes offline   ──► Hook cannot check limit
+                          ├── Fail Open (Default): Allow the call to proceed
+                          └── Fail Closed: Deny the call with a fallback message
+
+```
+
+CamelMind defaults to **fail-open** behavior. If the hook throws an unhandled error, CamelMind logs an `mcp.hook_error` event and permits the tool call to continue. This prevents a temporary cache outage from taking your entire MCP server offline.
+
+=== "Fail-Open (Default)"
+
+Use fail-open when keeping your MCP server available is more critical than enforcing strict rate limits during a backend outage:
+
+```text
+Redis unavailable
+      ↓
+Hook throws error
+      ↓
+CamelMind allows the call
+      ↓
+User continues using the MCP server uninterrupted
+
+```
+=== "Fail-Closed"
+
+If strict quota enforcement is more important than uptime, wrap your hook logic in a `try/catch` block and explicitly return a denial response if the limiter service fails:
+
+```ts
+try {
+  // Call your Redis rate-limiter here
+} catch (error) {
+  return {
+    allow: false,
+    message: "The service is temporarily busy. Try again shortly.",
+    retryAfterSeconds: 30,
+  };
+}
+
+```
+
+===
+
+---
+
+## Put the pieces together
+
+A typical production setup looks like this:
+
+```text
+                    AI assistant
+                         │
+                         ▼
+                 ┌───────────────┐
+                 │ Proxy / CDN   │
+                 │               │
+                 │ Request limit │
+                 └───────┬───────┘
+                         │
+                         ▼
+                ┌──────────────────┐
+                │ CamelMind MCP    │
+                │                  │
+                │ beforeToolCall   │
+                └────────┬─────────┘
+                         │
+                 Identify caller
+                         │
+             ┌───────────┴───────────┐
+             │                       │
+           Public                  Private
+             │                       │
+          IP address              User ID
+             │                       │
+             └───────────┬───────────┘
+                         ▼
+                   Rate-limit key
+                         │
+                         ▼
+                     Redis
+                         │
+                   Check usage
+                         │
+              ┌──────────┴──────────┐
+              │                     │
+            Allowed               Denied
+              │                     │
+              ▼                     ▼
+         Run tool            RATE_LIMITED
+                                    │
+                                    ▼
+                            Message to user
+```
+
+---
+
+## Test a limit
+
+To verify that your rate limiter works correctly, configure a low allowance (such as 3 requests) and send test traffic to your MCP endpoint.
+
+Run the following loop in your terminal to dispatch four sequential search queries:
+
+```bash
+for i in 1 2 3 4; do
+  curl -s -X POST http://localhost:3000/mcp \
+    -H 'content-type: application/json' \
+    -H 'accept: application/json, text/event-stream' \
+    -H 'x-forwarded-for: 203.0.113.9' \
+    -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search","arguments":{"query":"install"}}}' \
+    | head -c 200
+  echo
+done
+```
+
+After the allowance is exhausted, the MCP response contains `"isError":true` and the error text starts with `RATE_LIMITED:`.
+
+The example sets `x-forwarded-for` manually because the local server has no proxy in front of it. Do not allow clients to set this header on a deployed server. Your trusted proxy should overwrite it.
+
+---
+
+## Monitor rate-limited calls and hook errors
+
+CamelMind writes one JSON log entry for each MCP request. Monitor both rate-limit events and hook errors to understand whether the rate limiter is working as expected.
+
+A rate-limited request includes:
+
+```json
+{
+  "outcome": "rate_limited"
+}
+```
+
+A hook failure includes:
+
+```json
+{
+  "event": "mcp.hook_error"
+}
+```
+
+By default, CamelMind does not log the text of search queries. To include it, set `ai.mcp.logQueries` in `camelmind.config.ts`:
+
+```ts
+// camelmind.config.ts
+import type { CamelMindConfig } from "./lib/config-types"
+
+const config: CamelMindConfig = {
+  // ...title, nav, auth, etc.
+
+  ai: {
+    mcp: {
+      enabled: true,
+      logQueries: "all",   // "off" | "zero_results" | "all"
+    },
+  },
+}
+
+export default config
+```
+
+| Value | Logs query text for |
+|---|---|
+| `off` | No requests. |
+| `zero_results` | Searches that returned no results. |
+| `all` | Every search. |
+
+With `logQueries: "all"`, a successful search request includes a `query` field:
+
+```json
+{
+  "ts": "2026-11-09T14:32:07.481Z",
+  "request_id": "5b1f0c1e-7a4e-4c58-9d0b-2f6a8e3c9d41",
+  "event": "mcp.request",
+  "latency_ms": 12,
+  "method": "tools/call",
+  "mode": "public",
+  "tool": "search",
+  "outcome": "ok",
+  "result_count": 3,
+  "zero_result": false,
+  "result_doc_ids": ["guides/mcp-server", "reference/configuration"],
+  "query": "install"
+}
+```
+
+CamelMind truncates logged queries to 200 characters.
+
+Rate-limited requests and `mcp.hook_error` events never include query text. The rate limiter rejects a rate-limited request before the search runs, and a hook error is logged separately from the request.

@@ -10,7 +10,7 @@ import { loadMdxFile } from "@/lib/mdx"
 import { getRemoteLastUpdated } from "@/lib/git-history"
 import { preprocessTabs } from "@/lib/remark-tabs"
 import { getSession, hasAccess, pageRequiresAuth, shouldRedirectToLogin } from "@/lib/auth"
-import { getConfig, isAuthEnabled, showLastUpdated, showLastUpdateAuthor, showFeedbackWidget } from "@/lib/config"
+import { getConfig, isAuthEnabled, showLastUpdated, showLastUpdateAuthor, showFeedbackWidget, showDocComments } from "@/lib/config"
 import { loadVersions, getVersionFromSlug, getNavForVersion } from "@/lib/versions"
 import { TopNav } from "@/components/Nav/TopNav"
 import { Sidebar } from "@/components/Sidebar/Sidebar"
@@ -21,6 +21,7 @@ import { SectionCards } from "@/components/SectionCards/SectionCards"
 import { DocActions } from "@/components/DocActions/DocActions"
 import { LastUpdated } from "@/components/LastUpdated/LastUpdated"
 import { DocFeedback } from "@/components/DocFeedback/DocFeedback"
+import { DocComment } from "@/components/DocComment/DocComment"
 import { DocBody } from "@/components/mdx/DocBody"
 import { Badge } from "@/components/Badge/Badge"
 import { canSeeRagCheck, ragCheckHref } from "@/lib/rag-check/access"
@@ -188,6 +189,9 @@ export default async function DocPage({ params }: Props) {
                   </div>
                 }
               />
+              {showDocComments() && (
+                <DocComment pageTitle={frontmatter.title} pageSlug={fullSlug} />
+              )}
               <div data-print="hide" className="mt-12">
                 <div className="flex items-center justify-between mb-6">
                   {showLastUpdated() && lastUpdated ? (

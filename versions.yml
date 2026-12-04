@@ -11,3 +11,5 @@ versions:
 
         - id: partner
           spec: partner
+        - id: newopenapi
+          spec: newopenapi

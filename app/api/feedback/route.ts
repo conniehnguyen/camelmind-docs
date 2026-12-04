@@ -1,37 +1,46 @@
 import { NextRequest, NextResponse } from "next/server"
-import { Resend } from "resend"
+import { dispatchNotification, escapeMrkdwn } from "@/lib/notify"
 
 export async function POST(req: NextRequest) {
-  const apiKey = process.env.RESEND_API_KEY
-  const to = process.env.FEEDBACK_EMAIL_TO
-  if (!apiKey || !to) {
-    return NextResponse.json({ error: "Email not configured" }, { status: 503 })
-  }
-
   const { rating, reason, allowFollowUp, email, pageTitle, pageSlug } = await req.json()
 
-  const ratingLabel = rating === "positive" ? "👍 Helpful" : "👎 Not helpful"
+  const emoji = rating === "positive" ? "👍" : "👎"
+  const ratingLabel = rating === "positive" ? "Helpful" : "Not helpful"
+  const followUpLine = allowFollowUp ? "Yes" : "No"
 
-  const resend = new Resend(apiKey)
-  const from = process.env.FEEDBACK_EMAIL_FROM ?? "CamelMind Doc Feedback <onboarding@resend.dev>"
+  const { delivered } = await dispatchNotification({
+    subject: `${emoji} Doc Feedback — ${ratingLabel}: ${pageTitle}`,
+    text: [
+      `${emoji} Doc Feedback — ${ratingLabel}`,
+      `Page: ${pageTitle}`,
+      `Path: ${pageSlug}`,
+      `Reason: ${reason || "—"}`,
+      `Follow-up OK: ${followUpLine}`,
+      ...(allowFollowUp && email ? [`Email: ${email}`] : []),
+    ].join("\n"),
+    slackBlocks: [
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: `${emoji} *Doc Feedback — ${ratingLabel}*`,
+        },
+      },
+      {
+        type: "section",
+        fields: [
+          { type: "mrkdwn", text: `*Page:*\n${escapeMrkdwn(pageTitle)}` },
+          { type: "mrkdwn", text: `*Path:*\n\`${escapeMrkdwn(pageSlug)}\`` },
+          { type: "mrkdwn", text: `*Reason:*\n${escapeMrkdwn(reason || "—")}` },
+          { type: "mrkdwn", text: `*Follow-up OK:*\n${followUpLine}` },
+          ...(allowFollowUp && email ? [{ type: "mrkdwn", text: `*Email:*\n${escapeMrkdwn(email)}` }] : []),
+        ],
+      },
+    ],
+  })
 
-  try {
-    await resend.emails.send({
-      from,
-      to,
-      ...(allowFollowUp && email ? { replyTo: email } : {}),
-      subject: `Doc feedback: ${ratingLabel} — ${pageTitle}`,
-      text: [
-        `Rating: ${ratingLabel}`,
-        `Page: ${pageTitle}`,
-        `Path: ${pageSlug}`,
-        `Reason: ${reason || "—"}`,
-        `Follow-up OK: ${allowFollowUp ? "Yes" : "No"}`,
-        ...(allowFollowUp && email ? [`Email: ${email}`] : []),
-      ].join("\n"),
-    })
-  } catch {
-    return NextResponse.json({ error: "Failed to send" }, { status: 502 })
+  if (!delivered) {
+    return NextResponse.json({ error: "No notification destination is configured" }, { status: 503 })
   }
 
   return NextResponse.json({ ok: true })

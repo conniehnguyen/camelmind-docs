@@ -4,12 +4,13 @@ import { SchemaViewer } from "./SchemaViewer"
 type Props = {
   parameters: ParsedParameter[]
   schemas: Record<string, SchemaObject>
-  group: "path" | "query" | "header"
+  group: "path" | "query" | "querystring" | "header"
 }
 
 const GROUP_LABELS: Record<string, string> = {
   path:   "Path Parameters",
   query:  "Query Parameters",
+  querystring: "Query String",
   header: "Header Parameters",
 }
 
@@ -48,7 +49,7 @@ export function ParamsTable({ parameters, schemas, group }: Props) {
               </code>
               <TypeTag schema={param.schema} />
               {param.required && (
-                <span className="text-[10px] font-medium text-red-500 uppercase tracking-wide">required</span>
+                <span className="text-[10px] font-medium text-red-500 tracking-wide">required</span>
               )}
               {param.deprecated && (
                 <span className="text-[10px] font-medium text-amber-500 uppercase tracking-wide">deprecated</span>

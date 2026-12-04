@@ -1,4 +1,6 @@
-export type HttpMethod = "get" | "post" | "put" | "delete" | "patch" | "head" | "options"
+// OpenAPI 3.2 supports QUERY, TRACE, and arbitrary methods through
+// Path Item Object.additionalOperations.
+export type HttpMethod = string
 
 export type SchemaObject = {
   type?: string
@@ -29,7 +31,7 @@ export type SchemaObject = {
 
 export type ParsedParameter = {
   name: string
-  in: "path" | "query" | "header" | "cookie"
+  in: "path" | "query" | "querystring" | "header" | "cookie"
   description?: string
   required: boolean
   schema: SchemaObject
@@ -55,10 +57,17 @@ export type CodeSample = {
   lang: string
   label?: string
   source: string
+  server?: string
+}
+
+export type ParsedServer = {
+  url: string
+  description?: string
 }
 
 export type ParsedOperation = {
   tag: string
+  tags: string[]
   tagSlug: string
   operationId: string
   summary: string
@@ -75,6 +84,9 @@ export type ParsedOperation = {
 
 export type ParsedTag = {
   name: string
+  summary?: string
+  parent?: string
+  kind?: "nav" | "badge" | "audience" | string
   slug: string
   description?: string
   operations: ParsedOperation[]
@@ -89,12 +101,14 @@ export type SecuritySchemeObject = {
 }
 
 export type ParsedSpec = {
+  openapiVersion: string
   info: {
     title: string
     version: string
     description?: string
   }
   baseUrl: string
+  servers: ParsedServer[]
   tags: ParsedTag[]
   allOperations: ParsedOperation[]
   schemas: Record<string, SchemaObject>

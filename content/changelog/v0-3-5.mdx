@@ -1,0 +1,70 @@
+---
+title: What's in v0.3.5
+description: Key features included in v0.3.5.
+---
+
+## New features
+
+### MCP server support
+
+Make your documentation accessible to AI assistants through the Model Context Protocol (MCP).
+
+Once you enable the MCP server, users can connect compatible AI assistants to your documentation using the `/mcp` endpoint. The assistant can search your documentation, retrieve relevant pages, and use that information to provide context-aware answers.
+
+Give developers and teams a more seamless way to access your documentation directly from their AI-powered workflows. See [MCP Server for AI Assistants](/features/mcp-server) and [Apply Rate Limit to the MCP Server](/features/apply-rate-limit-mcp-server) for details.
+
+### Agent-Friendliness Check
+
+Keep your documentation ready for AI agents with the new Agent-Friendliness Check.
+
+Based on the [Agent-Friendly Documentation Spec](https://agentdocsspec.com), this local CLI tool analyzes your navigation, MDX files, and configuration to identify issues that could affect how AI agents discover, retrieve, and understand your content.
+
+Review detailed reports with actionable recommendations, target specific files or checks, and configure ignored files to fit your documentation workflow. You can also run checks against changed pages to catch potential issues before merging your documentation updates.
+
+The check runs entirely offline, with no documentation server or login required. Projects created with `camelmind init` include it out of the box.
+
+See [Run Agent-Friendliness Check](/features/run-agent-friendliness-check) for details.
+
+## Improvements
+
+### Interactive API playground
+
+Developers can now explore, test, and experiment with APIs directly within your API reference. Provide convenient links to obtain API keys and let developers invoke endpoints across different environments without leaving the documentation.
+
+Developers can compose API requests using either a guided form or raw JSON, test different scenarios, and inspect API responses.
+
+![Interactive API playground](/images/api-playground-2.png)
+
+### Environment support
+
+Define multiple API environments directly in your OpenAPI schema by specifying their server URLs. 
+
+![Interactive API playground](/images/env-switcher-3.png)
+
+Developers can then select the environment they want to use when making API requests in the Interactive API Playground, making it easy to test endpoints against development, staging, and production environments.
+
+![Interactive API playground](/images/env-switcher-1.png)
+
+### OpenAPI 3.2 support
+
+CamelMind now supports OpenAPI 3.2, bringing the latest OpenAPI Specification capabilities to your API documentation workflow.
+
+You can import and render OpenAPI 3.2 schemas in your API Reference, taking advantage of the latest specification enhancements while continuing to provide developers with a clear, interactive API experience.
+
+To learn about what's new in OpenAPI 3.2, check out [Upgrading from OpenAPI 3.1 to 3.2](https://learn.openapis.org/upgrading/v3.1-to-v3.2.html)
+
+To take a peek at how CamelMind renders the new schema, check out [OpenAPI 3.2 Demo API Reference](api-reference/newopenapi).
+
+
+<Callout type="tip" title="Updating to a new version">
+
+Use the `update` command to upgrade an existing CamelMind site to the latest platform version. Choose the option that best fits your workflow:
+
+| Option | Command |
+| --- | --- |
+| Update your project to the latest CamelMind version | `npx camelmind@latest update` |
+| Preview the files that would change without modifying your project | `npx camelmind@latest update --dry-run` |
+| Update project files without running `npm install` | `npx camelmind@latest update --no-install` |
+| Preserve a customized file during the update | `npx camelmind@latest update --ignore-file app/page.tsx` |
+
+</Callout>

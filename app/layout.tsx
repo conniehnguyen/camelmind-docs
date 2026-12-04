@@ -2,7 +2,8 @@ import type { Metadata } from "next"
 import { Alegreya, Inter, JetBrains_Mono } from "next/font/google"
 import "./globals.css"
 import { SearchModal } from "@/components/Search/SearchModal"
-import { ThemeProvider } from "next-themes"
+import { ThemeProvider } from "@/components/Theme/ThemeProvider"
+import { ThemeScript } from "@/components/Theme/ThemeScript"
 import { getConfig } from "@/lib/config"
 
 const alegreya = Alegreya({
@@ -34,7 +35,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`h-full antialiased ${alegreya.variable} ${inter.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <body className="min-h-full flex flex-col bg-[var(--cm-bg-primary)] text-[var(--cm-text-primary)]">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+        <ThemeScript />
+        <ThemeProvider>
           {children}
           <SearchModal />
         </ThemeProvider>

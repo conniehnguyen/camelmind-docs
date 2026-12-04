@@ -99,6 +99,14 @@ nav:
             slug: /features/agent-crawler-discoverability
             file: content/features/agent-crawler-discoverability.mdx
             roles: []
+          - label: "MCP Server"
+            slug: /features/mcp-server
+            file: content/features/mcp-server.mdx
+            roles: []
+          - label: "Apply Rate Limit for MCP Server"
+            slug: /features/apply-rate-limit-mcp-server
+            file: content/features/mcp-rate-limiting.mdx
+            roles: []
           - label: "AI View"
             slug: /features/ai-view
             file: content/features/ai-view.mdx
@@ -106,6 +114,10 @@ nav:
           - label: "Run RAG Check"
             slug: /features/run-rag-check
             file: content/features/run-rag-check.mdx
+            roles: []
+          - label: "Run Agent-Friendliness Check"
+            slug: /features/run-agent-friendliness-check
+            file: content/features/agent-friendliness-check.mdx
             roles: []
           - label: "Vale Integration"
             slug: /features/vale-integration
@@ -152,6 +164,10 @@ nav:
     dropdown: false
     noDropdown: true
     items:
+      - label: "v0.3.5"
+        slug: /changelog/v0-3-5
+        file: content/changelog/v0-3-5.mdx
+        roles: []
       - label: "v0.3.4"
         slug: /changelog/v0-3-4
         file: content/changelog/v0-3-4.mdx

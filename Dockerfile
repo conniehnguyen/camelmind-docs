@@ -26,7 +26,7 @@ COPY . .
 RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 
 # Optional API Reference specs live here; mkdir keeps COPY working when unused.
-RUN mkdir -p api
+RUN mkdir -p api generated
 
 RUN npm run build
 
@@ -48,6 +48,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/content ./content
 COPY --from=builder --chown=nextjs:nodejs /app/nav ./nav
 COPY --from=builder --chown=nextjs:nodejs /app/versions.yml ./versions.yml
 COPY --from=builder --chown=nextjs:nodejs /app/api ./api
+# Search index for the MCP server (empty unless ai.mcp is enabled)
+COPY --from=builder --chown=nextjs:nodejs /app/generated ./generated
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
+import type { ReactNode } from "react"
 import Link from "next/link"
 import { ChevronDown } from "lucide-react"
 import type { ParsedSpec } from "@/lib/api-types"
@@ -24,6 +25,26 @@ export function ApiSidebar({ spec, currentSlug, base = "/api-reference", tabs, a
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const activeTab = tabs?.find((t) => t.id === activeTabId)
+  const navigationTags = spec.tags.filter((tag) => tag.kind !== "badge" && tag.kind !== "audience")
+  const renderTag = (tag: ParsedSpec["tags"][number], ancestry: string[] = []): ReactNode => {
+    if (ancestry.includes(tag.name)) return null
+    const children = navigationTags.filter((candidate) => candidate.parent === tag.name)
+    if (!tag.operations.length && !children.length) return null
+    const nextAncestry = [...ancestry, tag.name]
+    return <div key={tag.name} className="mb-4">
+      <p className={`px-2 pb-1 text-xs font-semibold ${ancestry.length === 0 ? "uppercase tracking-widest" : "tracking-normal"} text-gray-400 dark:text-gray-500 select-none`} style={{ paddingLeft: `${8 + ancestry.length * 12}px` }}>{ancestry.length === 0 ? (tag.summary ?? tag.name) : toTitleCase(tag.summary ?? tag.name)}</p>
+      {tag.operations.length > 0 && <ul className="space-y-0.5">{tag.operations.map((op) => {
+        const href = `${base}/${op.tagSlug}/${op.operationId}`
+        const isActive = currentSlug === href
+        const extraTags = op.tags.map((name) => spec.tags.find((meta) => meta.name === name && (meta.kind === "badge" || meta.kind === "audience"))).filter((meta): meta is ParsedSpec["tags"][number] => !!meta)
+        return <li key={op.operationId}><Link href={href} style={{ ...(isActive ? { borderColor: "var(--sf-active-border)", color: "var(--sf-active)" } : {}), marginLeft: `${ancestry.length * 12}px` }} className={`flex items-start gap-2 py-1.5 pl-2 pr-2 text-xs border-l-2 rounded-r transition-colors ${isActive ? "font-medium bg-black/5 dark:bg-white/10" : "border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:border-gray-300 dark:hover:border-gray-600"}`}>
+          <MethodBadge method={op.method} size="sm" />
+          <span className="min-w-0 flex-1"><span className="block whitespace-normal break-words text-[12px] leading-4">{op.summary}</span>{extraTags.length > 0 && <span className="mt-1 flex flex-wrap gap-1">{extraTags.map((meta) => <span key={meta.name} className="rounded bg-gray-100 px-1 text-[9px] text-gray-500 dark:bg-gray-800">{meta.summary ?? meta.name}</span>)}</span>}</span>
+        </Link></li>
+      })}</ul>}
+      {children.map((child) => renderTag(child, nextAncestry))}
+    </div>
+  }
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -95,36 +116,17 @@ export function ApiSidebar({ spec, currentSlug, base = "/api-reference", tabs, a
         </div>
 
         {/* Tags */}
-        {spec.tags.map((tag) => (
-          <div key={tag.slug} className="mb-4">
-            <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500 select-none">
-              {tag.name}
-            </p>
-            <ul className="space-y-0.5">
-              {tag.operations.map((op) => {
-                const href = `${base}/${tag.slug}/${op.operationId}`
-                const isActive = currentSlug === href
-                return (
-                  <li key={op.operationId}>
-                    <Link
-                      href={href}
-                      style={isActive ? { borderColor: "var(--sf-active-border)", color: "var(--sf-active)" } : {}}
-                      className={`flex items-center gap-2 py-1.5 pl-2 pr-2 text-xs border-l-2 rounded-r transition-colors ${
-                        isActive
-                          ? "font-medium bg-black/5 dark:bg-white/10"
-                          : "border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:border-gray-300 dark:hover:border-gray-600"
-                      }`}
-                    >
-                      <MethodBadge method={op.method} size="sm" />
-                      <span className="truncate text-[12px]">{op.summary}</span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
+        {navigationTags.filter((tag) => !tag.parent || !navigationTags.some((candidate) => candidate.name === tag.parent)).map((tag, index) => (
+          <div key={tag.name}>
+            {index > 0 && <hr className="my-4 border-gray-200 dark:border-gray-800" />}
+            {renderTag(tag)}
           </div>
         ))}
       </div>
     </aside>
   )
+}
+
+function toTitleCase(value: string): string {
+  return value.replace(/[-_]+/g, " ").replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
 }

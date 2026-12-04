@@ -47,7 +47,7 @@ export function TopNav({ nav, userRoles, userName, authEnabled = false, versions
 
   return (
     <>
-      <nav ref={navRef} className="bg-[var(--cm-night-dune)] text-[var(--cm-parchment)] px-4 md:px-6 py-3 flex items-center gap-4 md:gap-6 border-b border-[var(--cm-border)]">
+      <nav ref={navRef} aria-label="Main" className="bg-[var(--cm-night-dune)] text-[var(--cm-parchment)] px-4 md:px-6 py-3 flex items-center gap-4 md:gap-6 border-b border-[var(--cm-border)]">
         {/* Logo */}
         <Link href="/home" className="flex items-center gap-2 mr-0 md:mr-4 shrink-0">
           <span className="text-[var(--cm-oasis-teal)] font-mono text-lg font-bold">&lt;</span>
@@ -123,16 +123,6 @@ export function TopNav({ nav, userRoles, userName, authEnabled = false, versions
           </Link>
         )}
 
-        {/* How Can We Work Together — standalone marketing page, outside nav.yml */}
-        <Link
-          href="/work-with-us"
-          className={`hidden md:block text-sm font-medium transition-colors ${
-            currentSlug.startsWith("/work-with-us") ? "text-[var(--cm-oasis-teal)]" : "text-[var(--cm-parchment)] hover:text-[var(--cm-oasis-teal)]"
-          }`}
-        >
-          How Can We Work Together
-        </Link>
-
         {/* Right side */}
         <div className="ml-auto flex items-center gap-3">
           <SearchTrigger />
@@ -158,9 +148,9 @@ export function TopNav({ nav, userRoles, userName, authEnabled = false, versions
                   </button>
                 </div>
               ) : (
-                <a href="/login" className="text-xs text-[var(--cm-text-muted)] hover:text-[var(--cm-parchment)] border border-[var(--cm-border)] hover:border-[var(--cm-oasis-teal)] px-2 py-1 rounded transition-colors ml-2">
+                <Link href="/login" className="text-xs text-[var(--cm-text-muted)] hover:text-[var(--cm-parchment)] border border-[var(--cm-border)] hover:border-[var(--cm-oasis-teal)] px-2 py-1 rounded transition-colors ml-2">
                   Sign in
-                </a>
+                </Link>
               )
             )}
             <ThemeToggle />

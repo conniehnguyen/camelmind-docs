@@ -1,7 +1,7 @@
 import siteConfig from "@/camelmind.config"
-import type { AuthConfig, CamelMindConfig } from "./config-types"
+import type { AuthConfig, CamelMindConfig, NotificationDestination } from "./config-types"
 
-export type { AuthConfig, AuthProvider, CamelMindConfig, AiConfig, LlmsTxtConfig, OidcConfig } from "./config-types"
+export type { AuthConfig, AuthProvider, CamelMindConfig, AiConfig, LlmsTxtConfig, OidcConfig, NotificationDestination, McpConfig, McpMode, McpLogQueries, McpTool, McpToolCallContext, McpToolCallDecision, McpBeforeToolCall } from "./config-types"
 
 let _config: CamelMindConfig | null = null
 
@@ -38,4 +38,12 @@ export function showLastUpdateAuthor(): boolean {
 
 export function showFeedbackWidget(): boolean {
   return getConfig().site?.showFeedbackWidget === true
+}
+
+export function showDocComments(): boolean {
+  return getConfig().site?.showDocComments === true
+}
+
+export function notificationDestinations(): NotificationDestination[] {
+  return getConfig().notifications?.destinations ?? ["slack"]
 }

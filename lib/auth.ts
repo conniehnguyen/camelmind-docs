@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from "jose"
 import { cookies } from "next/headers"
 import { getAuthConfig, isAuthEnabled } from "@/lib/config"
+import { hasAccess } from "@/lib/has-access"
 
 export type SessionUser = {
   name: string
@@ -51,10 +52,7 @@ export async function getSession(): Promise<SessionUser | null> {
   }
 }
 
-export function hasAccess(requiredRoles: string[], userRoles: string[]): boolean {
-  if (requiredRoles.length === 0) return true
-  return requiredRoles.some((r) => userRoles.includes(r))
-}
+export { hasAccess }
 
 /** Whether a page with these nav roles requires the user to sign in. */
 export function pageRequiresAuth(requiredRoles: string[]): boolean {

@@ -27,6 +27,8 @@ SERVER_ROUTES=(
   "app/ai-view"
   "app/api/rag-check"
   "app/rag-check"
+  "app/mcp"
+  "app/.well-known"
 )
 
 stash_routes() {

@@ -1,10 +1,10 @@
 "use client"
 
-import { useTheme } from "next-themes"
+import { useTheme, type Theme } from "@/components/Theme/ThemeProvider"
 import { useEffect, useState, useRef } from "react"
 import { Sun, Moon, Monitor } from "lucide-react"
 
-const OPTIONS = [
+const OPTIONS: { value: Theme; label: string; Icon: typeof Sun }[] = [
   { value: "light", label: "Light", Icon: Sun },
   { value: "dark", label: "Dark", Icon: Moon },
   { value: "system", label: "System", Icon: Monitor },
@@ -16,6 +16,8 @@ export function ThemeToggle() {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
+  // The server and first client render must match before showing the theme icon.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setMounted(true) }, [])
   useEffect(() => {
     function onClick(e: MouseEvent) {

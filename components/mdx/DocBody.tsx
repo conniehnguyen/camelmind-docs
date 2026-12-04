@@ -31,7 +31,7 @@ export function DocBody({ title, badge, description, source, actions }: Props) {
         {actions}
       </div>
       <ZoomImages />
-      <div className="prose prose-gray mt-6">
+      <div data-doc-content className="prose prose-gray mt-6">
         <MDXRemote
           source={source}
           components={mdxComponents}

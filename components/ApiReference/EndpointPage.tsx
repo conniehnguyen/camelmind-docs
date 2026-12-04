@@ -6,6 +6,7 @@ import { ResponseDocs } from "./ResponseDocs"
 import { CodeSamples } from "./CodeSamples"
 import { ResponseExample } from "./ResponseExample"
 import { ResponseProvider } from "./ResponseContext"
+import { ApiPlayground } from "./ApiPlayground"
 
 type Props = {
   operation: ParsedOperation
@@ -18,7 +19,7 @@ export function EndpointPage({ operation: op, spec }: Props) {
 
   return (
     <ResponseProvider defaultCode={defaultCode}>
-      <div className="flex flex-col flex-1 overflow-hidden">
+      <div className="flex min-w-0 w-full flex-1 flex-col overflow-hidden">
 
         {/* Full-width header — title + method + path on their own row */}
         <div className="px-8 pt-8 pb-5 border-b border-gray-100 dark:border-gray-800 shrink-0">
@@ -37,10 +38,10 @@ export function EndpointPage({ operation: op, spec }: Props) {
         </div>
 
         {/* Two-column body */}
-        <div className="flex flex-1 min-h-0 overflow-hidden">
+        <div className="flex min-w-0 flex-1 min-h-0 overflow-hidden">
 
           {/* Left: description, params, request body, responses */}
-          <div className="flex-1 px-8 py-6 min-w-0 max-w-2xl overflow-y-auto">
+          <div className="min-w-0 flex-1 px-8 py-6 max-w-2xl overflow-y-auto">
             {op.description && (
               <div className="text-gray-600 dark:text-gray-400 mb-8 leading-relaxed whitespace-pre-line">
                 {op.description}
@@ -49,6 +50,7 @@ export function EndpointPage({ operation: op, spec }: Props) {
 
             <ParamsTable parameters={op.parameters} schemas={spec.schemas} group="path" />
             <ParamsTable parameters={op.parameters} schemas={spec.schemas} group="query" />
+            <ParamsTable parameters={op.parameters} schemas={spec.schemas} group="querystring" />
             <ParamsTable parameters={op.parameters} schemas={spec.schemas} group="header" />
 
             {op.requestBody && (
@@ -58,7 +60,7 @@ export function EndpointPage({ operation: op, spec }: Props) {
                     Request Body
                   </h3>
                   {op.requestBody.required && (
-                    <span className="text-[10px] font-medium text-red-500 uppercase tracking-wide">required</span>
+                    <span className="text-[10px] font-medium text-red-500 tracking-wide">required</span>
                   )}
                 </div>
                 {op.requestBody.description && (
@@ -75,18 +77,19 @@ export function EndpointPage({ operation: op, spec }: Props) {
           </div>
 
           {/* Right: code samples + interactive response example */}
-          <div className="hidden xl:flex flex-col w-[520px] shrink-0 overflow-y-auto">
+          <div className="hidden min-w-0 xl:flex xl:w-[520px] xl:shrink-0 flex-col overflow-y-auto">
             <div className="p-6">
               <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-3">
                 Request
               </p>
-              <CodeSamples samples={op.codeSamples} />
+              <CodeSamples samples={op.codeSamples} servers={spec.servers} />
               <ResponseExample responses={op.responses} schemas={spec.schemas} />
             </div>
           </div>
 
         </div>
       </div>
+      <ApiPlayground operation={op} servers={spec.servers} schemas={spec.schemas} securitySchemes={spec.securitySchemes} />
     </ResponseProvider>
   )
 }

@@ -208,7 +208,7 @@ export default async function ApiReferencePage({ params }: Props) {
       />
       <div className="flex flex-1 overflow-hidden">
         <ApiSidebar spec={spec} currentSlug={currentSlug} base={base} tabs={sidebarTabs} activeTabId={activeTabId} />
-        <main className="flex-1 overflow-hidden bg-white dark:bg-gray-950 flex">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white dark:bg-gray-950">
           <EndpointPage operation={op} spec={spec} />
         </main>
       </div>

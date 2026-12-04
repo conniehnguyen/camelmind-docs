@@ -1,0 +1,194 @@
+---
+title: Agent-Friendliness Check
+description: Evaluate how well your documentation supports AI agents with automated checks for content structure, navigation, and configuration, based on the Agent-Friendly Documentation Spec.
+---
+
+The Agent-Friendliness Check helps you evaluate whether your documentation is structured and written in a way that AI agents can reliably read, retrieve, and understand.
+
+Based on the [Agent-Friendly Documentation Spec](https://agentdocsspec.com), the check analyzes your documentation project for potential issues that could affect how AI agents consume your content.
+
+It runs locally against your navigation configuration, MDX files, `camelmind.config.ts`, and `proxy.ts`. No running documentation server, authentication, or external service is required.
+
+Projects created with `camelmind init` include the Agent-Friendliness Check out of the box.
+
+## Run the check
+
+Run the following command from your documentation project's root directory:
+
+```bash
+npm run check:agent-docs
+```
+
+The check analyzes your project and generates a JSON report at:
+
+```text
+reports/agent-docs-report.json
+```
+
+The report includes a summary of the results, the checks performed, and individual findings with recommendations for fixing identified issues.
+
+## Filter the results
+
+You can customize the check to focus on specific files, checks, documentation versions, or severity levels.
+
+### Check only changed pages
+
+Run the check against pages you've changed compared with the `main` branch:
+
+```bash
+npm run check:agent-docs:changed
+```
+
+This command checks public pages with warning-level findings and above, and prints suggested fixes. It's useful for incorporating documentation quality checks into your development workflow before submitting a pull request.
+
+### Filter by severity
+
+Use `--level` to display findings at a specific severity level or higher.
+
+```bash
+npm run check:agent-docs -- --level fail --list
+```
+
+This example displays failures only, along with guidance on how to fix them.
+
+### Check a specific file or folder
+
+Use `--file` to limit the check to a particular file or folder. The value uses substring matching, so you can provide a path or part of a path.
+
+```bash
+npm run check:agent-docs -- --file guides/ --list
+```
+
+You can also use a glob pattern. Quote the pattern to prevent your shell from expanding it:
+
+```bash
+npm run check:agent-docs -- --file 'guides/*.mdx' --list
+```
+
+### Run a specific check
+
+Use `--check` to run an individual check by its ID:
+
+```bash
+npm run check:agent-docs -- --check page-size-markdown
+```
+
+To see all available check IDs:
+
+```bash
+npm run check:agent-docs -- --list-checks
+```
+
+### Check a specific documentation version
+
+Use `--version` to target a particular documentation version:
+
+```bash
+npm run check:agent-docs -- --version v2
+```
+
+### Treat warnings as failures
+
+By default, the command exits with a non-zero status when failures are found. Use `--strict` to also treat warnings as failures.
+
+```bash
+npm run check:agent-docs -- --strict
+```
+
+This is useful when you want to enforce stricter documentation quality requirements in automated checks or CI pipelines.
+
+## Understand the report
+
+The generated JSON report contains several sections to help you understand the results.
+
+| Report section | Description |
+|---|---|
+| `checks` | Lists each check performed and the files affected by it |
+| `findings` | Lists individual issues, including the affected file, line number, message, and suggested fix |
+| `excluded` | Lists files skipped during the check |
+
+Each finding includes a `howToFix` field with guidance for addressing the issue.
+
+**Understanding line numbers**
+
+The reported line numbers refer to the Markdown content that AI agents receive, rather than the original MDX source. This means partials are inlined and content inside `<LLMIgnore>` blocks is removed before line numbers are calculated.
+
+Use the `excerpt` field in the report to locate the corresponding content in your source files.
+
+**Understanding exit codes**
+
+The check exits with code `1` when failures are found. With `--strict`, warnings also cause the command to exit with code `1`.
+
+You can use this behavior to integrate the check into CI pipelines and prevent documentation with unresolved issues from passing your quality gates.
+
+## Ignore files
+
+Some files may not need to be checked, such as generated content, intentionally large reference pages, or content that isn't intended for AI consumption.
+
+You can exclude these files from the check entirely using the ignore commands.
+
+### Ignore a file
+
+```bash
+npm run check:agent-docs -- --ignore content/glossary.mdx --reason "generated"
+```
+
+The file is added to `.agent-docs-ignore` and will no longer be checked or reported.
+
+### Stop ignoring a file
+
+```bash
+npm run check:agent-docs -- --unignore content/glossary.mdx
+```
+
+### List ignored files
+
+```bash
+npm run check:agent-docs -- --list-ignored
+```
+
+### Exclude files for a single run
+
+If you want to temporarily skip a file or folder without changing your ignore configuration, use `--exclude`:
+
+```bash
+npm run check:agent-docs -- --exclude guides/
+```
+
+### Manage your ignore configuration
+
+The `.agent-docs-ignore` file contains one path or glob pattern per line. Lines beginning with `#` are treated as comments.
+
+For example:
+
+```text
+# Generated content
+content/glossary.mdx
+
+# Large reference pages
+reference/*.mdx
+```
+
+Commit this file to your repository so everyone on your team uses the same ignore configuration.
+
+## Combine filters
+
+You can combine filters to narrow down the results. The report, summary, and exit code will reflect only the filtered set of checks and findings.
+
+For example, you can check a specific documentation version and severity level together:
+
+```bash
+npm run check:agent-docs -- --version v2 --level fail --list
+```
+
+## Check your live documentation site
+
+The Agent-Friendliness Check runs locally against your project files. It does not test how your published documentation behaves when accessed by external AI agents.
+
+For live-site checks, such as redirects, cache headers, and bot protection, use the [Agent-Friendly Documentation CLI](https://agentdocsspec.com):
+
+```bash
+npx afdocs check <url>
+```
+
+Use both checks to evaluate your documentation from the source files through to the published site.

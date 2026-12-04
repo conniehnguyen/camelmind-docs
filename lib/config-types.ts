@@ -20,6 +20,19 @@ export type SiteFeatures = {
   showLastUpdated?: boolean
   showLastUpdateAuthor?: boolean
   showFeedbackWidget?: boolean
+  // Lets readers highlight text and leave an inline comment, separate from
+  // the thumbs up/down feedback widget above.
+  showDocComments?: boolean
+}
+
+// Where feedback-widget ratings and doc comments get delivered. Both features
+// share this one routing config so a site only configures destinations once.
+export type NotificationDestination = "slack" | "email"
+
+export type NotificationsConfig = {
+  // Defaults to ["slack"] when omitted, matching the feedback widget's
+  // original Slack-only behavior.
+  destinations?: NotificationDestination[]
 }
 
 export type ApiSpecEntry = {
@@ -75,7 +88,62 @@ export type RagCheckConfig = {
   maxGeneratedQuestions?: number
 }
 
+export type McpMode = "public" | "private"
+export type McpLogQueries = "off" | "zero_results" | "all"
+export type McpTool = "search" | "fetch"
+
+// Handed to ai.mcp.beforeToolCall before every search or fetch call. It is the
+// one extension point for rate limiting and metering: CamelMind ships no limiter.
+export type McpToolCallContext = {
+  tool: McpTool
+  mode: McpMode
+  // Client address, read from ai.mcp.clientIp. null when that isn't configured
+  // or the header is absent.
+  ip: string | null
+  // Private mode: an HMAC of the token's `sub` (stable per user, not reversible).
+  // Public mode: null.
+  user: string | null
+  roles: string[]
+  requestId: string
+  // The incoming HTTP request. Read headers only; its body is already consumed.
+  request: Request
+}
+
+export type McpToolCallDecision =
+  | void
+  | undefined
+  | { allow: true }
+  | { allow: false; message?: string; retryAfterSeconds?: number }
+
+export type McpBeforeToolCall = (ctx: McpToolCallContext) => McpToolCallDecision | Promise<McpToolCallDecision>
+
+export type McpConfig = {
+  enabled?: boolean
+  // "public": anonymous, public pages only. "private": OAuth sign-in required,
+  // pages filtered by the user's roles. Defaults to "private" when the site
+  // requires login, otherwise "public".
+  mode?: McpMode
+  // Server name shown in MCP clients. Defaults to a slug of the site title.
+  name?: string
+  maxResults?: number
+  maxDocChars?: number
+  logQueries?: McpLogQueries
+  // Where to read the caller's IP from, for beforeToolCall. Only set this to a
+  // header your own proxy or CDN writes; anything else lets callers spoof it.
+  clientIp?: {
+    header: string          // e.g. "x-forwarded-for", "cf-connecting-ip", "x-real-ip"
+    trustedProxies?: number // x-forwarded-for only: proxies in front of the app (default 1)
+  }
+  beforeToolCall?: McpBeforeToolCall
+  // Private mode only. Defaults come from auth.oidc.
+  oidc?: {
+    audience?: string       // default: <site url>/mcp
+    rolesClaim?: string     // read from the ACCESS token; default: auth.oidc.rolesClaim
+  }
+}
+
 export type AiConfig = {
+  mcp?: McpConfig
   llmsTxt?: LlmsTxtConfig
   robotsTxt?: RobotsConfig
   sitemap?: SitemapConfig
@@ -104,6 +172,7 @@ export type CamelMindConfig = {
   }
   repo?: RepoConfig
   site?: SiteFeatures
+  notifications?: NotificationsConfig
   apiReference?: ApiReferenceConfig
   ai?: AiConfig
 }

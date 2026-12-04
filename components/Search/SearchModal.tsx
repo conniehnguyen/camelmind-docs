@@ -100,8 +100,9 @@ export function SearchModal() {
     return () => clearTimeout(t)
   }, [query, activeGroup, activeRole, search])
 
-  // Load groups on open
+  // Load groups on open.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (open) search("", "", "")
   }, [open, search])
 

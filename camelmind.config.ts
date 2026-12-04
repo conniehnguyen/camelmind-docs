@@ -47,9 +47,12 @@ const config: CamelMindConfig = {
         label: "Partner API",
         file: "openapi/openapi-partner.yaml",
       },
+      newopenapi: {
+        label: "OpenAPI 3.2 Demo",
+        file: "openapi/openapi-3.2-demo.yml",
+      },
     },
   },
-
   ai: {
     llmsTxt: {
       enabled: true,

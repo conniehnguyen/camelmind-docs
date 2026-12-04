@@ -1,0 +1,557 @@
+openapi: 3.2.1
+
+$self: https://api.example.com/openapi.yaml
+
+info:
+  title: Mission Data API
+  summary: Query, stream, and manage mission data
+  description: |
+    A demonstration API showing the major OpenAPI 3.2 enhancements over 3.1.
+  version: 2.0.0
+
+servers:
+  - name: Production
+    url: https://api.example.com
+    description: Production API
+  - name: Sandbox
+    url: https://sandbox.example.com
+    description: Sandbox API
+
+tags:
+  # 3.2: hierarchical tags
+  - name: missions
+    summary: Missions
+    description: Mission-related operations
+    kind: nav
+
+  - name: mission-read
+    summary: Read missions
+    description: Operations for retrieving mission data
+    parent: missions
+    kind: nav
+
+  - name: mission-write
+    summary: Manage missions
+    description: Operations for creating and updating missions
+    parent: missions
+    kind: nav
+
+  - name: analytics
+    summary: Analytics
+    description: Aggregated mission metrics and reporting endpoints
+    kind: nav
+
+  # 3.2: tags can be classified for purposes other than navigation
+  - name: streaming
+    summary: Streaming
+    description: Operations that return sequential data
+    kind: badge
+
+  - name: operator
+    summary: Operators
+    description: APIs intended for mission operators
+    kind: audience
+
+security:
+  - oauthDevice:
+      - missions:read
+
+paths:
+
+  /missions:
+
+    # 3.2: QUERY method
+    query:
+      operationId: queryMissions
+      summary: Query missions
+      description: |
+        Performs a safe, idempotent query using a request body.
+      tags:
+        - mission-read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MissionQuery'
+            examples:
+              activeMissions:
+                dataValue:
+                  status:
+                    - active
+                  region: pacific
+                  limit: 25
+                serializedValue: |
+                  {"status":["active"],"region":"pacific","limit":25}
+      responses:
+        '200':
+          description: Matching missions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - count
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Mission'
+                  count:
+                    type: integer
+              examples:
+                results:
+                  dataValue:
+                    items:
+                      - id: msn-001
+                        name: Pacific Watch
+                        status: active
+                        region: pacific
+                    count: 1
+
+    post:
+      operationId: createMission
+      summary: Create a mission
+      tags:
+        - mission-write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Mission'
+            examples:
+              newMission:
+                dataValue:
+                  id: msn-002
+                  name: Northern Watch
+                  status: planned
+                  region: arctic
+                serializedValue: |
+                  {"id":"msn-002","name":"Northern Watch","status":"planned","region":"arctic"}
+      responses:
+        '201':
+          description: Mission created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mission'
+
+    # 3.2: custom HTTP methods through additionalOperations
+    additionalOperations:
+
+      REPORT:
+        operationId: generateMissionReport
+        summary: Generate a mission report
+        description: |
+          Generates a report using a custom REPORT HTTP method.
+        tags:
+          - mission-read
+        responses:
+          '200':
+            description: Generated report
+            content:
+              application/pdf:
+                schema:
+                  type: string
+                  contentMediaType: application/pdf
+
+  /missions/{missionId}:
+
+    parameters:
+      - name: missionId
+        in: path
+        required: true
+        schema:
+          type: string
+
+    get:
+      operationId: getMission
+      summary: Get a mission
+      tags:
+        - mission-read
+      responses:
+        '200':
+          description: Mission
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mission'
+
+    # 3.2: querystring parameter
+    #
+    # The entire query string is modeled as one schema instead of
+    # defining individual "in: query" parameters.
+    patch:
+      operationId: updateMission
+      summary: Update a mission
+      tags:
+        - mission-write
+      parameters:
+        - name: filters
+          in: querystring
+          required: false
+          content:
+            application/x-www-form-urlencoded:
+              schema:
+                type: object
+                properties:
+                  notify:
+                    type: boolean
+                  fields:
+                    type: array
+                    items:
+                      type: string
+              examples:
+                updateOptions:
+                  dataValue:
+                    notify: true
+                    fields:
+                      - status
+                      - region
+                  serializedValue: notify=true&fields=status&fields=region
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                region:
+                  type: string
+      responses:
+        '200':
+          description: Updated mission
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mission'
+
+  /missions/{missionId}/events:
+
+    parameters:
+      - name: missionId
+        in: path
+        required: true
+        schema:
+          type: string
+
+    get:
+      operationId: streamMissionEvents
+      summary: Stream mission events
+      description: |
+        Streams mission events using Server-Sent Events.
+      tags:
+        - mission-read
+        - streaming
+      responses:
+        '200':
+          description: Mission event stream
+          content:
+
+            # 3.2: Server-Sent Events
+            text/event-stream:
+              itemSchema:
+                $ref: '#/components/schemas/MissionEvent'
+
+              examples:
+                event:
+                  dataValue:
+                    id: evt-100
+                    type: status.changed
+                    missionId: msn-001
+                    timestamp: '2026-12-02T18:30:00Z'
+                    data:
+                      status: active
+
+            # 3.2: JSON Lines
+            application/jsonl:
+              itemSchema:
+                $ref: '#/components/schemas/MissionEvent'
+
+            # 3.2: JSON Text Sequences
+            application/json-seq:
+              itemSchema:
+                $ref: '#/components/schemas/MissionEvent'
+
+  /missions/import:
+
+    post:
+      operationId: importMissionData
+      summary: Import mission data
+      tags:
+        - mission-write
+
+      # 3.2: enhanced multipart handling
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - manifest
+                - data
+              properties:
+                manifest:
+                  type: object
+                  properties:
+                    missionId:
+                      type: string
+                    source:
+                      type: string
+                data:
+                  type: string
+                  contentMediaType: application/octet-stream
+
+            encoding:
+              manifest:
+                contentType: application/json
+              data:
+                contentType: application/octet-stream
+
+      responses:
+        '202':
+          description: Import accepted
+
+  /analytics/mission-stats:
+    get:
+      operationId: getMissionStats
+      summary: Get mission statistics
+      description: Returns aggregate counts for missions by status.
+      tags: [analytics]
+      responses:
+        '200':
+          description: Mission statistics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    minimum: 0
+                  active:
+                    type: integer
+                    minimum: 0
+                  completed:
+                    type: integer
+                    minimum: 0
+
+  /analytics/missions/{missionId}/timeline:
+    get:
+      operationId: getMissionTimeline
+      summary: Get a mission timeline
+      tags: [analytics]
+      parameters:
+        - name: missionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Timeline events for the mission
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MissionEvent'
+
+  /analytics/reports:
+    post:
+      operationId: createMissionReport
+      summary: Create a mission report
+      tags: [analytics]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from, to]
+              properties:
+                from:
+                  type: string
+                  format: date
+                to:
+                  type: string
+                  format: date
+                format:
+                  type: string
+                  enum: [json, csv]
+                  default: json
+      responses:
+        '202':
+          description: Report generation started
+
+components:
+
+  schemas:
+
+    Mission:
+      type: object
+      required:
+        - id
+        - name
+        - status
+      properties:
+        id:
+          type: string
+          examples:
+            - msn-001
+            - msn-002
+
+        name:
+          type: string
+          examples:
+            - Pacific Watch
+
+        status:
+          type: string
+          enum:
+            - planned
+            - active
+            - completed
+
+        region:
+          type: string
+
+    MissionQuery:
+      type: object
+      properties:
+        status:
+          type: array
+          items:
+            type: string
+            enum:
+              - planned
+              - active
+              - completed
+
+        region:
+          type: string
+
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+
+    MissionEvent:
+      type: object
+      required:
+        - id
+        - type
+        - missionId
+        - timestamp
+      properties:
+        id:
+          type: string
+
+        type:
+          type: string
+
+        missionId:
+          type: string
+
+        timestamp:
+          type: string
+          format: date-time
+
+        data:
+          type: object
+
+    # 3.2: optional discriminator + defaultMapping
+    MissionEventPayload:
+      oneOf:
+        - $ref: '#/components/schemas/StatusChangedEvent'
+        - $ref: '#/components/schemas/LocationChangedEvent'
+        - $ref: '#/components/schemas/GenericMissionEvent'
+
+      discriminator:
+        propertyName: eventType
+        mapping:
+          status.changed: '#/components/schemas/StatusChangedEvent'
+          location.changed: '#/components/schemas/LocationChangedEvent'
+        defaultMapping: '#/components/schemas/GenericMissionEvent'
+
+    StatusChangedEvent:
+      type: object
+      required:
+        - eventType
+        - status
+      properties:
+        eventType:
+          type: string
+          const: status.changed
+        status:
+          type: string
+
+    LocationChangedEvent:
+      type: object
+      required:
+        - eventType
+        - latitude
+        - longitude
+      properties:
+        eventType:
+          type: string
+          const: location.changed
+        latitude:
+          type: number
+        longitude:
+          type: number
+
+    GenericMissionEvent:
+      type: object
+      properties:
+        eventType:
+          type: string
+          not:
+            enum:
+              - status.changed
+              - location.changed
+        payload:
+          type: object
+
+  securitySchemes:
+
+    # 3.2: OAuth 2.0 Device Authorization flow
+    oauthDevice:
+      type: oauth2
+      description: |
+        OAuth 2.0 authentication for devices that have limited input
+        capabilities.
+      oauth2MetadataUrl: https://auth.example.com/.well-known/oauth-authorization-server
+      flows:
+        deviceAuthorization:
+          deviceAuthorizationUrl: https://auth.example.com/oauth/device
+          tokenUrl: https://auth.example.com/oauth/token
+          scopes:
+            missions:read: Read mission data
+            missions:write: Modify mission data
+
+    # 3.2: OAuth metadata can also be used with a conventional flow
+    oauthAuthorizationCode:
+      type: oauth2
+      oauth2MetadataUrl: https://auth.example.com/.well-known/oauth-authorization-server
+      flows:
+        authorizationCode:
+          authorizationUrl: https://auth.example.com/oauth/authorize
+          tokenUrl: https://auth.example.com/oauth/token
+          scopes:
+            missions:read: Read mission data
+            missions:write: Modify mission data
+
+    # 3.2: security schemes can be explicitly deprecated
+    legacyApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      deprecated: true
+      description: |
+        Legacy authentication. Use OAuth 2.0 instead.

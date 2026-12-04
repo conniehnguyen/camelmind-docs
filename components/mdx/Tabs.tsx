@@ -30,9 +30,14 @@ export function Tabs({ children }: { children: React.ReactNode }) {
     return idx >= 0 && idx < tabs.length ? idx : 0
   }, [tabs.length, uid])
 
-  const [active, setActive] = useState(() => getIndexFromHash())
+  // Must start at 0 so the first client render matches the server HTML; the
+  // URL hash is applied after hydration.
+  const [active, setActive] = useState(0)
 
   useEffect(() => {
+    // The location hash is external state that is only available in the browser.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setActive(getIndexFromHash())
     const onHashChange = () => setActive(getIndexFromHash())
     window.addEventListener("hashchange", onHashChange)
     return () => window.removeEventListener("hashchange", onHashChange)

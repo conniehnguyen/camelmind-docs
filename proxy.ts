@@ -14,6 +14,13 @@ export async function proxy(req: NextRequest) {
     return NextResponse.rewrite(url)
   }
 
+  // The MCP endpoint and its OAuth metadata do their own authentication: private
+  // mode checks a bearer token, public mode is anonymous by design. A site-login
+  // redirect in front of them would only break MCP clients.
+  if (pathname === "/mcp" || pathname.startsWith("/.well-known/oauth-protected-resource")) {
+    return NextResponse.next()
+  }
+
   // Auth disabled — all traffic passes through
   if (!isAuthEnabled()) {
     return NextResponse.next()

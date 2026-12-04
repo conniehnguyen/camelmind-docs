@@ -1,0 +1,475 @@
+---
+title: MCP Server for AI Assistants
+description: Enable AI assistants such as Claude Code, Cursor, VS Code, Claude Desktop, and ChatGPT to search and read your documentation through a built-in MCP server.
+---
+
+CamelMind can serve your documentation to AI assistants through the Model Context Protocol (MCP). After you enable the MCP server, users can connect an AI assistant to your documentation with the `/mcp` endpoint. The assistant can then search your documentation and read relevant pages while answering questions.
+
+```mermaid
+flowchart LR
+    A[Documentation source] --> B[Build site]
+    B --> C[Generate MCP index]
+    C --> D[generated/docs-index.json]
+
+    D --> E[MCP server]
+    A --> E
+
+    E -->|Public mode| F[Public pages]
+    E -->|Private mode| G[OIDC authentication]
+    G --> H[User roles]
+    H --> I[Pages user can access]
+
+    F --> E
+    I --> E
+
+    J[AI assistant] -->|search / fetch| E
+    E -->|Documentation content| J
+```
+
+---
+
+## Enable the MCP server
+
+You can enable the MCP server in `camelmind.config.ts` or with environment variables. The feature supports two modes: **public** and **private**. Choose the mode that matches your documentation's access model.
+
+|                     | Public                                    | Private                                                  |
+| ------------------- | ----------------------------------------- | -------------------------------------------------------- |
+| **Use when**        | Your documentation is publicly accessible | Your documentation requires sign-in or role-based access |
+| **User sign-in**    | Not required                              | Required                                                 |
+| **Content access** | Pages with `roles: []` in the navigation  | Pages the signed-in user's roles allow                   |
+| **Authentication**  | None                                      | OAuth through your site's OIDC provider                  |
+| **Setup**            | Enable MCP                                | Enable MCP and configure an OAuth client                 |
+
+
+<Callout type="warning" title="Do not use public mode for a private site">
+    If your site requires login with `auth.requireLogin: true`, the build fails with a configuration error, and the `/mcp` endpoint returns `404` at runtime. Use private mode instead.
+</Callout>
+
+Follow the tabs below to configure the feature:
+
+=== "Configure MCP in camelmind.config.ts"
+
+Add `ai.mcp` to your configuration:
+
+```ts
+ai: {
+  mcp: {
+    enabled: true,
+    mode: "public", // public | private
+  },
+},
+```
+
+Set `mode` to `public` or `private` based on how your documentation controls access.
+
+=== "Configure MCP with environment variables"
+
+Set the following environment variables:
+
+```bash
+CAMELMIND_MCP_ENABLED=true
+CAMELMIND_MCP_MODE=public   # public | private
+```
+
+Environment variables take precedence over values in `camelmind.config.ts`.
+
+If you do not set `mode`, CamelMind uses:
+
+- `private` when `auth.requireLogin` is `true`
+- `public` for other sites
+
+===
+
+---
+
+## Configure private mode
+
+Private mode integrates with your site's existing OpenID Connect (OIDC) configuration.
+
+To enable OIDC authentication, set the following environment variables:
+
+```bash
+CAMELMIND_AUTH_ENABLED=true
+CAMELMIND_AUTH_PROVIDER=oidc
+OIDC_ISSUER=[https://idp.example.com/realms/docs](https://idp.example.com/realms/docs)
+
+```
+
+### Configure the identity provider
+
+To allow AI assistants to authenticate, configure a public OAuth client in your identity provider:
+
+1. **OAuth Flow:** Select **Authorization Code flow with PKCE (S256)**.
+2. **Client Secret:** Leave blank (do not generate or configure a secret).
+
+Next, verify and complete the four required settings below:
+
+<Steps>
+<Step n={1} title="Set the token audience">
+
+The access token must contain the MCP endpoint in its `aud` claim.
+
+By default, CamelMind expects:
+
+```text
+https://docs.example.com/mcp
+```
+
+You can configure a different audience with `ai.mcp.oidc.audience` if your identity provider issues a different value.
+
+</Step>
+<Step n={2} title="Include roles in the access token">
+
+The MCP server reads roles from the access token using `auth.oidc.rolesClaim` or `ai.mcp.oidc.rolesClaim`.
+
+Make sure your identity provider includes that claim in the access token. CamelMind uses those roles to determine which documentation pages the user can access.
+
+</Step>
+<Step n={3} title="Configure redirect URIs">
+
+Each AI assistant can use a different OAuth callback URL. Add the callback URL required by the assistant's OAuth flow to the client configuration.
+
+See the assistant-specific setup sections below.
+
+</Step>
+<Step n={4} title="Configure token lifetime">
+
+CamelMind evaluates the user's roles from the access token on each request.
+
+When a user's roles change, the change takes effect when the client obtains a new access token.
+
+How long a user remains signed in depends on your identity provider's session and refresh-token settings.
+
+</Step>
+</Steps>
+
+### Configure OIDC discovery
+
+CamelMind uses the OIDC discovery document to find the identity provider's signing keys. This allows private mode to work with OIDC providers without tying the MCP server to a specific provider.
+
+If CamelMind cannot retrieve the provider's signing keys, the `/mcp` endpoint returns `503` and does not serve documentation.
+
+CamelMind also publishes OAuth metadata at:
+
+```text
+/.well-known/oauth-protected-resource/mcp
+```
+
+AI assistants can use this metadata to determine which identity provider to use for authentication.
+
+<Callout type="important">
+  Different AI assistants use different OAuth client-registration methods. Some support dynamic client registration or client ID metadata documents, while others require a client ID that you configure in advance. Check the requirements for the assistant you want to connect.
+</Callout>
+
+---
+
+## Control which pages MCP can access
+
+The MCP server uses the same documentation source as `/llms.txt` and the `.md` URLs. Partials are resolved, hidden LLM content is removed, and links in the content are converted to absolute URLs.
+
+=== "Exclude a page from MCP"
+
+Add `mcp: false` to the page frontmatter:
+
+```yaml
+---
+title: Internal runbook
+mcp: false
+---
+```
+
+CamelMind excludes the page from the MCP index.
+
+Pages marked `hidden_from_nav` are also excluded, along with their nested pages.
+
+=== "Exclude gated pages from public mode"
+
+Public mode automatically excludes pages that are not publicly accessible.
+
+Only pages with `roles: []` in the navigation are included in the public MCP index.
+
+===
+
+---
+
+## Connect an AI assistant
+
+You can connect AI assistants, such as Claude Code, Cursor, VS Code, Claude Desktop, and ChatGPT, to your documentation using your site's MCP endpoint:
+
+```text
+https://docs.example.com/mcp
+```
+
+The connection steps depend on the assistant and the MCP mode you use.
+
+=== "Claude Code"
+
+For public mode, run the following command in your terminal:
+
+```bash
+claude mcp add --transport http my-docs https://docs.example.com/mcp
+```
+
+Pass `--scope user` to make the server available across all your local projects.
+
+For private mode:
+
+1. Run `/mcp` in Claude Code and select `my-docs`.
+2. Select **Authenticate** and log in via your site's identity provider.
+
+If your identity provider does not support dynamic client registration, pass a preconfigured client ID and callback port:
+
+```bash
+claude mcp add --transport http \
+  --client-id YOUR_CLIENT_ID --callback-port 33418 \
+  my-docs https://docs.example.com/mcp
+
+```
+
+Ensure `http://localhost:33418/callback` is added as an authorized redirect URI in your identity provider. If required, grant and configure the `offline_access` scope.
+
+=== "Cursor"
+
+Add the MCP server configuration to `~/.cursor/mcp.json` (global setup) or `.cursor/mcp.json` (project-specific):
+
+For public mode:
+
+```json
+{
+  "mcpServers": {
+    "my-docs": {
+      "url": "[https://docs.example.com/mcp](https://docs.example.com/mcp)"
+    }
+  }
+}
+
+```
+
+For private mode, include your OAuth client ID and explicitly define the scopes your identity provider supports (without explicit `scopes`, Cursor may request unsupported default scopes):
+
+```json
+{
+  "mcpServers": {
+    "my-docs": {
+      "url": "[https://docs.example.com/mcp](https://docs.example.com/mcp)",
+      "auth": {
+        "CLIENT_ID": "YOUR_CLIENT_ID",
+        "scopes": ["openid"]
+      }
+    }
+  }
+}
+
+```
+
+Ensure the following redirect URIs are configured in your identity provider:
+
+* `http://localhost:8787/callback`
+* `https://www.cursor.com/agents/mcp/oauth/callback`
+
+
+
+=== "VS Code"
+
+Add the MCP server configuration to `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "my-docs": {
+      "type": "http",
+      "url": "[https://docs.example.com/mcp](https://docs.example.com/mcp)"
+    }
+  }
+}
+```
+
+
+#### Alternative Setup Options
+
+You can add the MCP server to VS Code through the Command Palette or the terminal.
+
+  === "Use MCP: Add Server"
+
+  Opens VS Code's MCP server setup flow from the Command Palette. Press `Ctrl+Shift+P` on Windows/Linux or `Cmd+Shift+P` on macOS, then select **MCP: Add Server**. VS Code prompts you for the MCP server URL and adds the server to your configuration.
+
+  Use this option if you prefer configuring MCP servers through the VS Code interface instead of editing configuration files manually.
+
+  === "Use code --add-mcp command"
+
+  Run the command below to add the MCP server configuration from the terminal:
+
+  ```bash
+  code --add-mcp '{"name":"my-docs","type":"http","url":"https://docs.example.com/mcp"}'
+  ```
+
+  Use this option if you manage your development environment from the terminal or want to automate MCP server setup through scripts or development environment configuration.
+
+  ===
+
+#### Usage and Authentication
+
+After you add the MCP server, VS Code can use its tools through GitHub Copilot Chat's Agent mode.
+
+  === "Agent Mode (Copilot Chat)"
+
+  Agent mode allows GitHub Copilot to call tools exposed by connected MCP servers. After you add the server, Copilot can discover and use tools such as `search` and `fetch` to retrieve documentation when responding to prompts.
+
+  You do not need to invoke the MCP tools manually. Enable Agent mode, and Copilot can select the appropriate MCP tools as part of its response.
+
+  === "Private Mode (Native Sign-In)"
+
+  If the documentation site requires authentication, VS Code can initiate the MCP server's OAuth authentication flow when Copilot first attempts to access a protected resource. VS Code opens the browser sign-in flow and manages the resulting authentication state.
+
+  You do not need to manually enter access tokens, token endpoints, or client secrets in the MCP server configuration. Authentication happens when access to the protected documentation is required.
+
+  ===
+
+=== "Claude Desktop"
+
+Open **Settings > Connectors** and add a custom connector using your MCP endpoint.
+
+For private mode, sign in when Claude prompts you and add the following callback URL to the OAuth client:
+
+```text
+https://claude.ai/api/mcp/auth_callback
+```
+
+Claude Desktop connects to remote MCP servers from Anthropic's infrastructure. The documentation site must therefore be reachable from the public internet.
+
+If your documentation site is not publicly reachable, use the `mcp-remote` bridge for public mode:
+
+```json
+{
+  "mcpServers": {
+    "my-docs": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://docs.example.com/mcp"]
+    }
+  }
+}
+```
+
+=== "ChatGPT"
+
+Add your site's MCP endpoint (`https://docs.example.com/mcp`) as a custom connector in ChatGPT's connector settings.
+
+The availability of custom connectors depends on your OpenAI account and administrator settings.
+
+ChatGPT connects to remote MCP servers from OpenAI's infrastructure. The documentation site must therefore be reachable from the public internet. `localhost` and internal-only hosts do not work.
+
+For private mode, the identity provider must support dynamic client registration or client ID metadata documents because ChatGPT creates its own OAuth client.
+
+Add the redirect URI that ChatGPT provides for the connector, such as:
+
+```text
+https://chatgpt.com/connector_platform_oauth_redirect
+```
+
+The identity provider's token endpoint must also be reachable from OpenAI.
+
+===
+
+---
+
+## MCP tools
+
+CamelMind provides two read-only MCP tools.
+
+| Tool | Description |
+|---|---|
+| `search` | Finds relevant documentation sections for a question, exact phrase, or error message. Accepts `query` and optional `version` and `limit` parameters. |
+| `fetch` | Returns a documentation page or section as Markdown. Accepts an `id` returned by `search` or a page URL. |
+
+The `limit` parameter accepts values from 1 to 10.
+
+Use `id#section` with `fetch` to retrieve a specific section and its nested sections.
+
+Long pages are truncated at a section boundary. The response includes `metadata.remaining_sections` when additional sections remain.
+
+The tools use the names `search` and `fetch` because ChatGPT connectors require those names. Other MCP clients can use the same tools without modification.
+
+---
+
+## Test the MCP Server
+
+After updating navigation roles, `ai.mcp` configurations, or MCP code, run the security check to verify your setup:
+
+```bash
+npm run mcp:check
+```
+What the check does:
+
+- Runs a test site through both public and private MCP modes.
+
+- Checks gated, hidden, and opted-out pages on your site.
+
+- Verifies that restricted content is not exposed and fails the build if a leak is detected.
+
+<Callout type="note">
+The security check runs locally without requiring network access or an identity provider, making it safe to include in your CI pipeline.
+</Callout>
+
+---
+
+## Configuration reference
+
+Configure these settings under `ai.mcp` in `camelmind.config.ts`.
+
+| Setting | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Enables the MCP server. Also available as `CAMELMIND_MCP_ENABLED`. |
+| `mode` | `private` when `auth.requireLogin` is enabled; otherwise `public` | Selects `public` or `private` mode. Also available as `CAMELMIND_MCP_MODE`. |
+| `name` | Site title slug | Name displayed by AI assistants. |
+| `maxResults` | `10` | Maximum number of results returned by `search`. |
+| `maxDocChars` | `60000` | Maximum number of characters returned by one `fetch` call. |
+| `logQueries` | `off` | Controls query logging: `off`, `zero_results`, or `all`. |
+
+These settings apply to private mode and MCP rate limiting:
+
+| Setting | Default | Description |
+|---|---|---|
+| `oidc.audience` | `<site URL>/mcp` | The `aud` value required in the access token. |
+| `oidc.rolesClaim` | `auth.oidc.rolesClaim` | The access-token claim that contains the user's roles. |
+| `clientIp` | None | Header used to identify the caller's IP for rate limiting. |
+| `beforeToolCall` | None | Function called before each MCP tool call. Use it for rate limiting. |
+
+<Details summary="Example configuration">
+
+```ts
+// camelmind.config.ts
+import type { CamelMindConfig } from "./lib/config-types"
+
+const config: CamelMindConfig = {
+  // ...title, nav, auth, etc.
+
+  ai: {
+    mcp: {
+      enabled: true,                 // or CAMELMIND_MCP_ENABLED=true
+      mode: "private",               // "public" | "private", or CAMELMIND_MCP_MODE
+      name: "acme-docs",             // name shown by AI assistants
+      maxResults: 10,                // max results from `search`
+      maxDocChars: 60000,            // max characters from one `fetch`
+      logQueries: "zero_results",    // "off" | "zero_results" | "all"
+
+      // Private mode only. Both default from auth.oidc, so you can omit them.
+      oidc: {
+        audience: "https://docs.example.com/mcp",  // required `aud` in the access token
+        rolesClaim: "realm_access.roles",          // claim in the ACCESS token that holds roles
+      },
+
+      // For rate limiting. Only name a header your own proxy or CDN sets.
+      clientIp: { header: "x-forwarded-for", trustedProxies: 1 },
+
+      // Runs before every `search` and `fetch`. Return nothing to allow.
+      beforeToolCall: async ({ tool, ip, user }) => {
+        // return { allow: false, message: "Daily limit reached.", retryAfterSeconds: 3600 }
+        return { allow: true }
+      },
+    },
+  },
+}
+
+export default config
+```
+</Details>

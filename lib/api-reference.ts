@@ -13,6 +13,7 @@ import type {
   SchemaObject,
   SecuritySchemeObject,
   HttpMethod,
+  ParsedServer,
 } from "./api-types"
 
 const _specCache = new Map<string, ParsedSpec>()
@@ -122,6 +123,13 @@ function buildQueryString(parameters: ParsedParameter[]): string {
   return "?" + pairs.join("&")
 }
 
+function rawQueryString(parameters: ParsedParameter[]): string {
+  const value = parameters.find((p) => p.in === "querystring")
+  const raw = value?.example ?? value?.schema.example ?? value?.schema.default
+  if (typeof raw !== "string" || raw.trim() === "") return ""
+  return `?${raw.replace(/^\?/, "")}`
+}
+
 function detectAuthHeader(securitySchemes: Record<string, SecuritySchemeObject>, schemeName: string): string | null {
   const scheme = securitySchemes[schemeName]
   if (!scheme) return null
@@ -145,7 +153,7 @@ function generateCurl(
   securitySchemes: Record<string, SecuritySchemeObject>
 ): string {
   const fullPath = interpolatePath(op.path, op.parameters)
-  const qs = buildQueryString(op.parameters)
+  const qs = buildQueryString(op.parameters) || rawQueryString(op.parameters)
   const url = `${baseUrl}${fullPath}${qs}`
   const method = op.method.toUpperCase()
   const auth = getAuthHeader(op, securitySchemes)
@@ -168,7 +176,7 @@ function generatePython(
   securitySchemes: Record<string, SecuritySchemeObject>
 ): string {
   const fullPath = interpolatePath(op.path, op.parameters)
-  const qs = buildQueryString(op.parameters)
+  const qs = buildQueryString(op.parameters) || rawQueryString(op.parameters)
   const url = `${baseUrl}${fullPath}${qs}`
   const method = op.method.toLowerCase()
   const auth = getAuthHeader(op, securitySchemes)
@@ -186,7 +194,7 @@ function generatePython(
     args.push(`    json=${JSON.stringify(body, null, 4)},`)
   }
 
-  lines.push(`response = requests.${method}(${args.join("\n")}\n)`)
+  lines.push(`response = requests.request(${JSON.stringify(method.toUpperCase())},${args.join("\n")}\n)`)
   lines.push("print(response.json())")
 
   return lines.join("\n")
@@ -199,7 +207,7 @@ function generateJavaScript(
   securitySchemes: Record<string, SecuritySchemeObject>
 ): string {
   const fullPath = interpolatePath(op.path, op.parameters)
-  const qs = buildQueryString(op.parameters)
+  const qs = buildQueryString(op.parameters) || rawQueryString(op.parameters)
   const url = `${baseUrl}${fullPath}${qs}`
   const method = op.method.toUpperCase()
   const auth = getAuthHeader(op, securitySchemes)
@@ -233,7 +241,7 @@ function generateGo(
   securitySchemes: Record<string, SecuritySchemeObject>
 ): string {
   const fullPath = interpolatePath(op.path, op.parameters)
-  const qs = buildQueryString(op.parameters)
+  const qs = buildQueryString(op.parameters) || rawQueryString(op.parameters)
   const url = `${baseUrl}${fullPath}${qs}`
   const method = op.method.toUpperCase()
   const auth = getAuthHeader(op, securitySchemes)
@@ -277,28 +285,32 @@ function generateGo(
 
 function generateCodeSamples(
   op: ParsedOperation,
-  baseUrl: string,
+  servers: ParsedServer[],
   schemas: Record<string, SchemaObject>,
   securitySchemes: Record<string, SecuritySchemeObject>,
   languages: string[]
 ): CodeSample[] {
-  const generators: Record<string, () => string> = {
-    curl: () => generateCurl(op, baseUrl, schemas, securitySchemes),
-    python: () => generatePython(op, baseUrl, schemas, securitySchemes),
-    javascript: () => generateJavaScript(op, baseUrl, schemas, securitySchemes),
-    go: () => generateGo(op, baseUrl, schemas, securitySchemes),
+  const generators: Record<string, (baseUrl: string) => string> = {
+    curl: (baseUrl) => generateCurl(op, baseUrl, schemas, securitySchemes),
+    python: (baseUrl) => generatePython(op, baseUrl, schemas, securitySchemes),
+    javascript: (baseUrl) => generateJavaScript(op, baseUrl, schemas, securitySchemes),
+    go: (baseUrl) => generateGo(op, baseUrl, schemas, securitySchemes),
   }
 
-  return languages.flatMap((lang) => {
-    const gen = generators[lang.toLowerCase()]
-    if (!gen) return []
-    return [{ lang, source: gen() }]
-  })
+  const serverList = servers.length ? servers : [{ url: "" }]
+
+  return serverList.flatMap((server) =>
+    languages.flatMap((lang) => {
+      const gen = generators[lang.toLowerCase()]
+      if (!gen) return []
+      return [{ lang, source: gen(server.url), server: server.url }]
+    })
+  )
 }
 
 // ---- OpenAPI parser ----
 
-const HTTP_METHODS: HttpMethod[] = ["get", "post", "put", "delete", "patch", "head", "options"]
+const HTTP_METHODS = new Set(["get", "post", "put", "delete", "patch", "head", "options", "trace", "query"])
 
 function parseOperation(
   method: HttpMethod,
@@ -315,15 +327,19 @@ function parseOperation(
     `${method}-${urlPath.replace(/\//g, "-").replace(/[{}]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "")}`
 
   const rawParams = (rawOp.parameters as Record<string, unknown>[] | undefined) ?? []
-  const parameters: ParsedParameter[] = rawParams.map((p) => ({
-    name: p.name as string,
-    in: p.in as ParsedParameter["in"],
-    description: p.description as string | undefined,
-    required: (p.required as boolean | undefined) ?? (p.in === "path"),
-    schema: (p.schema as SchemaObject | undefined) ?? { type: "string" },
-    example: p.example,
-    deprecated: p.deprecated as boolean | undefined,
-  }))
+  const parameters: ParsedParameter[] = rawParams.map((p) => {
+    const content = p.content as Record<string, Record<string, unknown>> | undefined
+    const contentSchema = content ? Object.values(content)[0]?.schema as SchemaObject | undefined : undefined
+    return {
+      name: p.name as string,
+      in: p.in as ParsedParameter["in"],
+      description: p.description as string | undefined,
+      required: (p.required as boolean | undefined) ?? (p.in === "path"),
+      schema: (p.schema as SchemaObject | undefined) ?? contentSchema ?? { type: "string" },
+      example: p.example,
+      deprecated: p.deprecated as boolean | undefined,
+    }
+  })
 
   let requestBody: ParsedRequestBody | undefined
   const rawBody = rawOp.requestBody as Record<string, unknown> | undefined
@@ -359,8 +375,8 @@ function parseOperation(
   const codeSamples = rawCodeSamples?.length
     ? rawCodeSamples
     : generateCodeSamples(
-        { tag, tagSlug: slugify(tag), operationId, summary: "", method, path: urlPath, parameters, requestBody, responses, securitySchemes: securitySchemeNames, codeSamples: [], deprecated: false },
-        "",
+        { tag, tags, tagSlug: slugify(tag), operationId, summary: "", method, path: urlPath, parameters, requestBody, responses, securitySchemes: securitySchemeNames, codeSamples: [], deprecated: false },
+        [],
         schemas,
         securitySchemes,
         languages
@@ -368,6 +384,7 @@ function parseOperation(
 
   return {
     tag,
+    tags,
     tagSlug: slugify(tag),
     operationId,
     summary: (rawOp.summary as string | undefined) ?? operationId,
@@ -384,10 +401,14 @@ function parseOperation(
 }
 
 function parseOpenApi(doc: Record<string, unknown>, configLanguages?: string[]): ParsedSpec {
+  const version = doc.openapi
+  if (typeof version !== "string" || !/^3\.(0|1|2)\.\d+$/.test(version)) {
+    throw new Error(`Unsupported OpenAPI version "${String(version ?? "missing")}". CamelMind supports OpenAPI 3.0.x, 3.1.x, and 3.2.x.`)
+  }
   const info = (doc.info as Record<string, unknown>) ?? {}
-  const servers = (doc.servers as Array<{ url: string; description?: string }> | undefined) ?? []
+  const servers = (doc.servers as ParsedServer[] | undefined) ?? []
   const baseUrl = servers[0]?.url ?? ""
-  const rawTags = (doc.tags as Array<{ name: string; description?: string }> | undefined) ?? []
+  const rawTags = (doc.tags as Array<{ name: string; summary?: string; description?: string; parent?: string; kind?: string }> | undefined) ?? []
   const components = (doc.components as Record<string, unknown>) ?? {}
   const schemas = ((components.schemas as Record<string, SchemaObject>) ?? {})
   const securitySchemes = ((components.securitySchemes as Record<string, SecuritySchemeObject>) ?? {})
@@ -400,38 +421,56 @@ function parseOpenApi(doc: Record<string, unknown>, configLanguages?: string[]):
   const allOperations: ParsedOperation[] = []
 
   for (const [urlPath, pathItem] of Object.entries(paths)) {
-    for (const method of HTTP_METHODS) {
-      const rawOp = pathItem[method] as Record<string, unknown> | undefined
-      if (!rawOp) continue
+    const operations = Object.entries(pathItem).filter(([key, value]) => HTTP_METHODS.has(key.toLowerCase()) && value && typeof value === "object") as [string, Record<string, unknown>][]
+    const additional = pathItem.additionalOperations as Record<string, Record<string, unknown>> | undefined
+    if (additional) operations.push(...Object.entries(additional).filter(([, value]) => value && typeof value === "object"))
+    for (const [rawMethod, rawOp] of operations) {
+      const method = rawMethod.toLowerCase() as HttpMethod
       const op = parseOperation(method, urlPath, rawOp, globalSecurity, schemas, securitySchemes, languages)
       // Re-generate code samples now that we have the base URL
       if (!(rawOp["x-codeSamples"])) {
-        op.codeSamples = generateCodeSamples(op, baseUrl, schemas, securitySchemes, languages)
+        op.codeSamples = generateCodeSamples(op, servers, schemas, securitySchemes, languages)
       }
       allOperations.push(op)
     }
   }
 
+  for (const op of allOperations) {
+    const navigationTag = op.tags.find((name) => {
+      const kind = rawTags.find((tag) => tag.name === name)?.kind
+      return kind !== "badge" && kind !== "audience"
+    })
+    if (navigationTag) {
+      op.tag = navigationTag
+      op.tagSlug = slugify(navigationTag)
+    }
+  }
+
   // Build tag map — preserve order from spec tags, then append any unmentioned tags
   const tagOrder = rawTags.map((t) => t.name)
-  const allTagNames = [...new Set([...tagOrder, ...allOperations.map((o) => o.tag)])]
+  const allTagNames = [...new Set([...tagOrder, ...allOperations.flatMap((o) => o.tags)])]
 
   const tagDescMap = Object.fromEntries(rawTags.map((t) => [t.name, t.description]))
 
   const tags: ParsedTag[] = allTagNames.map((name) => ({
     name,
+    summary: rawTags.find((t) => t.name === name)?.summary,
+    parent: rawTags.find((t) => t.name === name)?.parent,
+    kind: rawTags.find((t) => t.name === name)?.kind,
     slug: slugify(name),
     description: tagDescMap[name],
     operations: allOperations.filter((o) => o.tag === name),
-  })).filter((t) => t.operations.length > 0)
+  }))
 
   return {
+    openapiVersion: version,
     info: {
       title: (info.title as string) ?? "API Reference",
       version: (info.version as string) ?? "v1",
       description: info.description as string | undefined,
     },
     baseUrl,
+    servers,
     tags,
     allOperations,
     schemas,

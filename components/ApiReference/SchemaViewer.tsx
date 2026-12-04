@@ -104,7 +104,7 @@ function PropertyRow({
             <code className="text-sm font-mono font-medium text-gray-900 dark:text-gray-100">{name}</code>
             <TypeLabel schema={schema} />
             {required && (
-              <span className="text-[10px] font-medium text-red-500 uppercase tracking-wide">required</span>
+              <span className="text-[10px] font-medium text-red-500 tracking-wide">required</span>
             )}
             {(resolved.readOnly || mergedSchema.readOnly) && (
               <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wide">read-only</span>

@@ -47,7 +47,7 @@ export function CodeBlock({ children, className }: { children: string; className
           {copied ? "Copied ✓" : "Copy"}
         </button>
       )}
-      <pre className="text-gray-100 p-4 overflow-x-auto text-sm leading-relaxed font-mono" style={{ backgroundColor: "#1a1d23" }}>
+      <pre className="!m-0 !rounded-none text-gray-100 p-4 overflow-x-auto text-sm leading-relaxed font-mono" style={{ backgroundColor: "#1a1d23" }}>
         <code>{children}</code>
       </pre>
     </div>

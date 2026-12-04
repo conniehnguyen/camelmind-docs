@@ -25,6 +25,7 @@ export type FrontMatter = {
   download_pdf?: string
   last_updated?: string
   hide_table_of_contents?: boolean
+  mcp?: boolean  // false keeps the page out of the MCP server's index
   badge?: string  // short pill shown next to the page title and its sidebar/nav entry, e.g. "Coming Soon"
 }
 
