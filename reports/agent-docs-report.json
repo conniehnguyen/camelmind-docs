@@ -1,0 +1,1604 @@
+{
+  "meta": {
+    "tool": "check-agent-docs",
+    "spec": {
+      "name": "Agent-Friendly Documentation Spec",
+      "version": "0.6.0",
+      "url": "https://agentdocsspec.com/spec/web/"
+    },
+    "generatedAt": "2026-12-04T22:09:04.229Z",
+    "versionsChecked": [
+      "latest"
+    ],
+    "statusMeaning": {
+      "fail": "Agents will likely miss or mis-read content. Fix before release.",
+      "warn": "Degrades agent results. Fix when you can.",
+      "info": "Style suggestion."
+    },
+    "lineNumbers": "Page findings' `line` refers to the markdown agents receive (partials inlined, <LLMIgnore> removed, frontmatter excluded), not the raw .mdx file. Use `excerpt` to locate it.",
+    "notChecked": "Live-site checks (redirect behavior, soft 404s, cache headers, bot protection, markdown/HTML parity) need a running site; run `npx afdocs check <url>` for those."
+  },
+  "excluded": {
+    "patterns": [],
+    "ignoreFile": ".agent-docs-ignore",
+    "filesSkipped": []
+  },
+  "filters": {
+    "file": [],
+    "check": [],
+    "level": "info",
+    "publicOnly": false,
+    "changedSince": null
+  },
+  "summary": {
+    "result": "fail",
+    "pagesChecked": 40,
+    "publicPages": 40,
+    "counts": {
+      "fail": 4,
+      "warn": 24,
+      "info": 13
+    },
+    "unfilteredCounts": {
+      "fail": 4,
+      "warn": 24,
+      "info": 13
+    }
+  },
+  "checks": [
+    {
+      "id": "llms-txt-exists",
+      "category": "Content Discoverability",
+      "origin": "spec",
+      "title": "llms.txt is published",
+      "specRef": "https://agentdocsspec.com/spec/web/#llms-txt-exists",
+      "summary": "The site serves /llms.txt so agents can discover pages.",
+      "status": "pass",
+      "counts": {
+        "fail": 0,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": []
+    },
+    {
+      "id": "llms-txt-valid",
+      "category": "Content Discoverability",
+      "origin": "spec",
+      "title": "llms.txt structure",
+      "specRef": "https://agentdocsspec.com/spec/web/#llms-txt-valid",
+      "summary": "llms.txt has an H1, a summary blockquote and heading-delimited link sections.",
+      "status": "pass",
+      "counts": {
+        "fail": 0,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": []
+    },
+    {
+      "id": "llms-txt-links-resolve",
+      "category": "Content Discoverability",
+      "origin": "spec",
+      "title": "llms.txt links resolve",
+      "specRef": "https://agentdocsspec.com/spec/web/#llms-txt-links-resolve",
+      "summary": "Every page listed in llms.txt has a source file that exists.",
+      "status": "pass",
+      "counts": {
+        "fail": 0,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": []
+    },
+    {
+      "id": "llms-txt-size",
+      "category": "Content Discoverability",
+      "origin": "spec",
+      "title": "llms.txt size",
+      "specRef": "https://agentdocsspec.com/spec/web/#llms-txt-size",
+      "summary": "llms.txt stays under 50,000 characters.",
+      "status": "pass",
+      "counts": {
+        "fail": 0,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": []
+    },
+    {
+      "id": "llms-txt-links-markdown",
+      "category": "Content Discoverability",
+      "origin": "spec",
+      "title": "llms.txt links to markdown",
+      "specRef": "https://agentdocsspec.com/spec/web/#llms-txt-links-markdown",
+      "summary": "llms.txt links point at .md URLs, not HTML pages.",
+      "status": "warn",
+      "counts": {
+        "fail": 0,
+        "warn": 1,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": [
+        {
+          "status": "warn",
+          "message": "None of the 40 page links in llms.txt end in .md. Agents following them fetch full HTML, which is larger and noisier than the markdown the site already serves."
+        }
+      ]
+    },
+    {
+      "id": "llms-txt-directive",
+      "category": "Content Discoverability",
+      "origin": "spec",
+      "title": "llms.txt directive on every page",
+      "specRef": "https://agentdocsspec.com/spec/web/#llms-txt-directive-html",
+      "summary": "A pointer to /llms.txt appears near the top of each page agents read.",
+      "status": "pass",
+      "counts": {
+        "fail": 0,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": []
+    },
+    {
+      "id": "llms-txt-coverage",
+      "category": "Observability",
+      "origin": "spec",
+      "title": "llms.txt covers all public pages",
+      "specRef": "https://agentdocsspec.com/spec/web/#llms-txt-coverage",
+      "summary": "Every public page is listed in llms.txt, and no content file is orphaned outside the nav.",
+      "status": "warn",
+      "counts": {
+        "fail": 0,
+        "warn": 1,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": [
+        {
+          "status": "warn",
+          "message": "3 content file(s) aren't referenced by any nav entry, so agents can't discover them: content/getting-started/quickstart.mdx, content/reference/cli.mdx, content/reference/configuration.mdx.",
+          "items": [
+            "content/getting-started/quickstart.mdx",
+            "content/reference/cli.mdx",
+            "content/reference/configuration.mdx"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "markdown-url-support",
+      "category": "Markdown Availability",
+      "origin": "spec",
+      "title": ".md URLs",
+      "specRef": "https://agentdocsspec.com/spec/web/#markdown-url-support",
+      "summary": "Appending .md to a page URL returns markdown.",
+      "status": "pass",
+      "counts": {
+        "fail": 0,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": []
+    },
+    {
+      "id": "content-negotiation",
+      "category": "Markdown Availability",
+      "origin": "spec",
+      "title": "Accept: text/markdown",
+      "specRef": "https://agentdocsspec.com/spec/web/#content-negotiation",
+      "summary": "Requests with Accept: text/markdown get markdown from the normal page URL.",
+      "status": "warn",
+      "counts": {
+        "fail": 0,
+        "warn": 1,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": [
+        {
+          "status": "warn",
+          "message": "proxy.ts doesn't handle `Accept: text/markdown`, so agents that request the normal page URL with that header get HTML."
+        }
+      ]
+    },
+    {
+      "id": "page-size-markdown",
+      "category": "Page Size",
+      "origin": "spec",
+      "title": "Page size",
+      "specRef": "https://agentdocsspec.com/spec/web/#page-size-markdown",
+      "summary": "Each page's markdown stays under 50,000 characters.",
+      "status": "pass",
+      "counts": {
+        "fail": 0,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": []
+    },
+    {
+      "id": "content-start-position",
+      "category": "Page Size",
+      "origin": "spec",
+      "title": "Content starts early",
+      "specRef": "https://agentdocsspec.com/spec/web/#content-start-position",
+      "summary": "Real prose starts in the first 10% of the page, not after long boilerplate.",
+      "status": "pass",
+      "counts": {
+        "fail": 0,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": []
+    },
+    {
+      "id": "tabbed-content-serialization",
+      "category": "Content Structure",
+      "origin": "spec",
+      "title": "Tabbed content size",
+      "specRef": "https://agentdocsspec.com/spec/web/#tabbed-content-serialization",
+      "summary": "<Tabs> blocks serialize to every tab at once; keep them under 50,000 characters.",
+      "status": "pass",
+      "counts": {
+        "fail": 0,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": []
+    },
+    {
+      "id": "section-header-quality",
+      "category": "Content Structure",
+      "origin": "spec",
+      "title": "Header quality in tabs",
+      "specRef": "https://agentdocsspec.com/spec/web/#section-header-quality",
+      "summary": "Headings inside tabs say what they cover, since all tabs are flattened for agents.",
+      "status": "pass",
+      "counts": {
+        "fail": 0,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": []
+    },
+    {
+      "id": "markdown-code-fence-validity",
+      "category": "Content Structure",
+      "origin": "spec",
+      "title": "Code fences are closed",
+      "specRef": "https://agentdocsspec.com/spec/web/#markdown-code-fence-validity",
+      "summary": "Every code fence that opens also closes.",
+      "status": "pass",
+      "counts": {
+        "fail": 0,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": []
+    },
+    {
+      "id": "markdown-link-portability",
+      "category": "Content Structure",
+      "origin": "spec",
+      "title": "Link portability",
+      "specRef": "https://agentdocsspec.com/spec/web/#markdown-link-portability",
+      "summary": "Links work when the page is read as a standalone .md file.",
+      "status": "fail",
+      "counts": {
+        "fail": 1,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [
+        {
+          "file": "content/changelog/v0-3-5.mdx",
+          "status": "fail",
+          "lines": [
+            51
+          ],
+          "count": 1
+        }
+      ],
+      "siteWide": []
+    },
+    {
+      "id": "internal-link-resolves",
+      "category": "URL Stability",
+      "origin": "local",
+      "title": "Internal links resolve",
+      "specRef": "https://agentdocsspec.com/spec/web/#markdown-link-portability",
+      "summary": "Root-relative links point at a page that exists in the nav.",
+      "status": "fail",
+      "counts": {
+        "fail": 3,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [
+        {
+          "file": "content/before-you-begin/no-git-path.mdx",
+          "status": "fail",
+          "lines": [
+            125,
+            158
+          ],
+          "count": 2
+        },
+        {
+          "file": "content/features/mcp-rate-limiting.mdx",
+          "status": "fail",
+          "lines": [
+            1
+          ],
+          "count": 1
+        }
+      ],
+      "siteWide": []
+    },
+    {
+      "id": "nav-file-exists",
+      "category": "URL Stability",
+      "origin": "local",
+      "title": "Nav files exist",
+      "specRef": "https://agentdocsspec.com/spec/web/#llms-txt-links-resolve",
+      "summary": "Every nav entry's file exists and its partials resolve.",
+      "status": "pass",
+      "counts": {
+        "fail": 0,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": []
+    },
+    {
+      "id": "frontmatter-title-description",
+      "category": "Content Discoverability",
+      "origin": "local",
+      "title": "Title and description",
+      "specRef": "https://agentdocsspec.com/spec/web/#llms-txt-valid",
+      "summary": "Each page has a title and description; llms.txt uses them as the link text and summary.",
+      "status": "pass",
+      "counts": {
+        "fail": 0,
+        "warn": 0,
+        "info": 0
+      },
+      "affectedFiles": [],
+      "siteWide": []
+    },
+    {
+      "id": "agent-readability",
+      "category": "Content Structure",
+      "origin": "local",
+      "title": "Chunk-safe writing",
+      "specRef": "https://agentdocsspec.com/spec/web/#content-start-position",
+      "summary": "Heuristics from the AI view: positional references, context-less code/tables, weak alt text, long paragraphs.",
+      "status": "warn",
+      "counts": {
+        "fail": 0,
+        "warn": 21,
+        "info": 13
+      },
+      "affectedFiles": [
+        {
+          "file": "content/comparisons/fern-vs-camelmind-rbac.mdx",
+          "status": "warn",
+          "lines": [
+            14,
+            14
+          ],
+          "count": 2
+        },
+        {
+          "file": "content/comparisons/mintlify-vs-camelmind-rbac.mdx",
+          "status": "warn",
+          "lines": [
+            14,
+            14,
+            140,
+            38
+          ],
+          "count": 4
+        },
+        {
+          "file": "content/features/agent-crawler-discoverability.mdx",
+          "status": "warn",
+          "lines": [
+            178
+          ],
+          "count": 1
+        },
+        {
+          "file": "content/features/agent-friendliness-check.mdx",
+          "status": "warn",
+          "lines": [
+            127,
+            135,
+            141
+          ],
+          "count": 3
+        },
+        {
+          "file": "content/features/ai-view.mdx",
+          "status": "warn",
+          "lines": [
+            98,
+            117,
+            65
+          ],
+          "count": 3
+        },
+        {
+          "file": "content/features/mcp-rate-limiting.mdx",
+          "status": "warn",
+          "lines": [
+            172,
+            433
+          ],
+          "count": 2
+        },
+        {
+          "file": "content/features/run-rag-check.mdx",
+          "status": "warn",
+          "lines": [
+            54,
+            54,
+            119,
+            130,
+            144,
+            195,
+            195
+          ],
+          "count": 7
+        },
+        {
+          "file": "content/getting-started/migrate-from-docusaurus-mkdocs.mdx",
+          "status": "warn",
+          "lines": [
+            237,
+            101
+          ],
+          "count": 2
+        },
+        {
+          "file": "content/why-camelmind.mdx",
+          "status": "warn",
+          "lines": [
+            37
+          ],
+          "count": 1
+        },
+        {
+          "file": "content/before-you-begin/install-git.mdx",
+          "status": "info",
+          "lines": [
+            59
+          ],
+          "count": 1
+        },
+        {
+          "file": "content/before-you-begin/install-nodejs.mdx",
+          "status": "info",
+          "lines": [
+            46
+          ],
+          "count": 1
+        },
+        {
+          "file": "content/before-you-begin/install-vscode.mdx",
+          "status": "info",
+          "lines": [
+            25
+          ],
+          "count": 1
+        },
+        {
+          "file": "content/before-you-begin/no-git-path.mdx",
+          "status": "info",
+          "lines": [
+            27
+          ],
+          "count": 1
+        },
+        {
+          "file": "content/deployment/vercel.mdx",
+          "status": "info",
+          "lines": [
+            21
+          ],
+          "count": 1
+        },
+        {
+          "file": "content/features/api-reference.mdx",
+          "status": "info",
+          "lines": [
+            33
+          ],
+          "count": 1
+        },
+        {
+          "file": "content/features/mcp-server.mdx",
+          "status": "info",
+          "lines": [
+            101
+          ],
+          "count": 1
+        },
+        {
+          "file": "content/features/vale-integration.mdx",
+          "status": "info",
+          "lines": [
+            59
+          ],
+          "count": 1
+        },
+        {
+          "file": "content/getting-started/mdx-components.mdx",
+          "status": "info",
+          "lines": [
+            107
+          ],
+          "count": 1
+        }
+      ],
+      "siteWide": []
+    }
+  ],
+  "findings": [
+    {
+      "checkId": "internal-link-resolves",
+      "status": "fail",
+      "line": 125,
+      "excerpt": "/reference/environment-variables",
+      "message": "Link to \"/reference/environment-variables\" doesn't match any page in the nav or any file in public/. Agents following it get a 404.",
+      "howToFix": "Fix the slug to match an entry in the nav yml for this version (slugs are case-sensitive), or add the page to the nav.",
+      "scope": "page",
+      "file": "content/before-you-begin/no-git-path.mdx",
+      "slugs": [
+        "/before-you-begin/deploy-without-git"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "internal-link-resolves",
+      "status": "fail",
+      "line": 158,
+      "excerpt": "/deployment/vercel",
+      "message": "Link to \"/deployment/vercel\" doesn't match any page in the nav or any file in public/. Agents following it get a 404.",
+      "howToFix": "Fix the slug to match an entry in the nav yml for this version (slugs are case-sensitive), or add the page to the nav.",
+      "scope": "page",
+      "file": "content/before-you-begin/no-git-path.mdx",
+      "slugs": [
+        "/before-you-begin/deploy-without-git"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "internal-link-resolves",
+      "status": "fail",
+      "line": 1,
+      "excerpt": "/guides/mcp-server",
+      "message": "Link to \"/guides/mcp-server\" doesn't match any page in the nav or any file in public/. Agents following it get a 404.",
+      "howToFix": "Fix the slug to match an entry in the nav yml for this version (slugs are case-sensitive), or add the page to the nav.",
+      "scope": "page",
+      "file": "content/features/mcp-rate-limiting.mdx",
+      "slugs": [
+        "/features/apply-rate-limit-mcp-server"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "markdown-link-portability",
+      "status": "fail",
+      "line": 51,
+      "excerpt": "api-reference/newopenapi",
+      "message": "Path-relative link \"api-reference/newopenapi\" resolves against whatever URL the page is read from, so it breaks in the .md copy and in agents that fetch from a different base.",
+      "howToFix": "Link to the page's nav slug as an absolute path, for example /getting-started/overview, instead of a relative file path.",
+      "scope": "page",
+      "file": "content/changelog/v0-3-5.mdx",
+      "slugs": [
+        "/changelog/v0-3-5"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 14,
+      "excerpt": "| Capability | Fern | CamelMind |",
+      "message": "[context-less-table] Table appears immediately after a heading with no lead-in sentence — a chunk containing just this table loses what it's describing.",
+      "howToFix": "Add a sentence between the heading and the table saying what the table lists.",
+      "scope": "page",
+      "file": "content/comparisons/fern-vs-camelmind-rbac.mdx",
+      "slugs": [
+        "/comparisons/fern-vs-camelmind-rbac"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 14,
+      "excerpt": "| Capability | Fern | CamelMind |",
+      "message": "[long-paragraph] Paragraph is 188 words with no heading/list break — likely to be split across retrieval chunks, losing context.",
+      "howToFix": "Break the paragraph up with a heading, list or shorter paragraphs so each piece makes sense when retrieved alone.",
+      "scope": "page",
+      "file": "content/comparisons/fern-vs-camelmind-rbac.mdx",
+      "slugs": [
+        "/comparisons/fern-vs-camelmind-rbac"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 14,
+      "excerpt": "| Capability | Mintlify | CamelMind |",
+      "message": "[context-less-table] Table appears immediately after a heading with no lead-in sentence — a chunk containing just this table loses what it's describing.",
+      "howToFix": "Add a sentence between the heading and the table saying what the table lists.",
+      "scope": "page",
+      "file": "content/comparisons/mintlify-vs-camelmind-rbac.mdx",
+      "slugs": [
+        "/comparisons/mintlify-vs-camelmind-rbac"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 14,
+      "excerpt": "| Capability | Mintlify | CamelMind |",
+      "message": "[long-paragraph] Paragraph is 199 words with no heading/list break — likely to be split across retrieval chunks, losing context.",
+      "howToFix": "Break the paragraph up with a heading, list or shorter paragraphs so each piece makes sense when retrieved alone.",
+      "scope": "page",
+      "file": "content/comparisons/mintlify-vs-camelmind-rbac.mdx",
+      "slugs": [
+        "/comparisons/mintlify-vs-camelmind-rbac"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 140,
+      "excerpt": "| | Mintlify | CamelMind |",
+      "message": "[long-paragraph] Paragraph is 133 words with no heading/list break — likely to be split across retrieval chunks, losing context.",
+      "howToFix": "Break the paragraph up with a heading, list or shorter paragraphs so each piece makes sense when retrieved alone.",
+      "scope": "page",
+      "file": "content/comparisons/mintlify-vs-camelmind-rbac.mdx",
+      "slugs": [
+        "/comparisons/mintlify-vs-camelmind-rbac"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 178,
+      "excerpt": "```bash",
+      "message": "[context-less-code] Code block appears immediately after a heading with no lead-in sentence explaining it.",
+      "howToFix": "Add a sentence between the heading and the code block saying what the code does and when to run it.",
+      "scope": "page",
+      "file": "content/features/agent-crawler-discoverability.mdx",
+      "slugs": [
+        "/features/agent-crawler-discoverability"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 127,
+      "excerpt": "```bash",
+      "message": "[context-less-code] Code block appears immediately after a heading with no lead-in sentence explaining it.",
+      "howToFix": "Add a sentence between the heading and the code block saying what the code does and when to run it.",
+      "scope": "page",
+      "file": "content/features/agent-friendliness-check.mdx",
+      "slugs": [
+        "/features/run-agent-friendliness-check"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 135,
+      "excerpt": "```bash",
+      "message": "[context-less-code] Code block appears immediately after a heading with no lead-in sentence explaining it.",
+      "howToFix": "Add a sentence between the heading and the code block saying what the code does and when to run it.",
+      "scope": "page",
+      "file": "content/features/agent-friendliness-check.mdx",
+      "slugs": [
+        "/features/run-agent-friendliness-check"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 141,
+      "excerpt": "```bash",
+      "message": "[context-less-code] Code block appears immediately after a heading with no lead-in sentence explaining it.",
+      "howToFix": "Add a sentence between the heading and the code block saying what the code does and when to run it.",
+      "scope": "page",
+      "file": "content/features/agent-friendliness-check.mdx",
+      "slugs": [
+        "/features/run-agent-friendliness-check"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 98,
+      "excerpt": "| `positional-reference` | Warning | Flags spatial references such as \"as shown above\"… |",
+      "message": "[positional-reference] Relies on visual position (\"as shown above\") that won't survive being split into a retrieval chunk.",
+      "howToFix": "Replace 'above/below' with a link or the name of the section or step being referenced.",
+      "scope": "page",
+      "file": "content/features/ai-view.mdx",
+      "slugs": [
+        "/features/ai-view"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 117,
+      "excerpt": "* **Positional references:** Replace directional phrases with explicit references to the subject or ",
+      "message": "[positional-reference] Relies on visual position (\"as shown above\") that won't survive being split into a retrieval chunk.",
+      "howToFix": "Replace 'above/below' with a link or the name of the section or step being referenced.",
+      "scope": "page",
+      "file": "content/features/ai-view.mdx",
+      "slugs": [
+        "/features/ai-view"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 172,
+      "excerpt": "| **Configuration** | **Options** | **Description** |",
+      "message": "[long-paragraph] Paragraph is 191 words with no heading/list break — likely to be split across retrieval chunks, losing context.",
+      "howToFix": "Break the paragraph up with a heading, list or shorter paragraphs so each piece makes sense when retrieved alone.",
+      "scope": "page",
+      "file": "content/features/mcp-rate-limiting.mdx",
+      "slugs": [
+        "/features/apply-rate-limit-mcp-server"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 54,
+      "excerpt": "| Field | Required | Description |",
+      "message": "[context-less-table] Table appears immediately after a heading with no lead-in sentence — a chunk containing just this table loses what it's describing.",
+      "howToFix": "Add a sentence between the heading and the table saying what the table lists.",
+      "scope": "page",
+      "file": "content/features/run-rag-check.mdx",
+      "slugs": [
+        "/features/run-rag-check"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 54,
+      "excerpt": "| Field | Required | Description |",
+      "message": "[long-paragraph] Paragraph is 211 words with no heading/list break — likely to be split across retrieval chunks, losing context.",
+      "howToFix": "Break the paragraph up with a heading, list or shorter paragraphs so each piece makes sense when retrieved alone.",
+      "scope": "page",
+      "file": "content/features/run-rag-check.mdx",
+      "slugs": [
+        "/features/run-rag-check"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 119,
+      "excerpt": "| Control | Description |",
+      "message": "[context-less-table] Table appears immediately after a heading with no lead-in sentence — a chunk containing just this table loses what it's describing.",
+      "howToFix": "Add a sentence between the heading and the table saying what the table lists.",
+      "scope": "page",
+      "file": "content/features/run-rag-check.mdx",
+      "slugs": [
+        "/features/run-rag-check"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 130,
+      "excerpt": "Click **Run check**. CamelMind performs the following steps locally:",
+      "message": "[positional-reference] Relies on visual position (\"the following steps\") that won't survive being split into a retrieval chunk.",
+      "howToFix": "Replace 'above/below' with a link or the name of the section or step being referenced.",
+      "scope": "page",
+      "file": "content/features/run-rag-check.mdx",
+      "slugs": [
+        "/features/run-rag-check"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 144,
+      "excerpt": "| Score | Weight | What it measures |",
+      "message": "[long-paragraph] Paragraph is 153 words with no heading/list break — likely to be split across retrieval chunks, losing context.",
+      "howToFix": "Break the paragraph up with a heading, list or shorter paragraphs so each piece makes sense when retrieved alone.",
+      "scope": "page",
+      "file": "content/features/run-rag-check.mdx",
+      "slugs": [
+        "/features/run-rag-check"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 195,
+      "excerpt": "| Finding category | Fix |",
+      "message": "[context-less-table] Table appears immediately after a heading with no lead-in sentence — a chunk containing just this table loses what it's describing.",
+      "howToFix": "Add a sentence between the heading and the table saying what the table lists.",
+      "scope": "page",
+      "file": "content/features/run-rag-check.mdx",
+      "slugs": [
+        "/features/run-rag-check"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 195,
+      "excerpt": "| Finding category | Fix |",
+      "message": "[long-paragraph] Paragraph is 134 words with no heading/list break — likely to be split across retrieval chunks, losing context.",
+      "howToFix": "Break the paragraph up with a heading, list or shorter paragraphs so each piece makes sense when retrieved alone.",
+      "scope": "page",
+      "file": "content/features/run-rag-check.mdx",
+      "slugs": [
+        "/features/run-rag-check"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 237,
+      "excerpt": "| Option | Description |",
+      "message": "[context-less-table] Table appears immediately after a heading with no lead-in sentence — a chunk containing just this table loses what it's describing.",
+      "howToFix": "Add a sentence between the heading and the table saying what the table lists.",
+      "scope": "page",
+      "file": "content/getting-started/migrate-from-docusaurus-mkdocs.mdx",
+      "slugs": [
+        "/getting-started/migrate-from-docusaurus-mkdocs"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "warn",
+      "line": 37,
+      "excerpt": "| Feature | CamelMind | MkDocs | Docusaurus  | Fern | Mintlify | Zensical |",
+      "message": "[long-paragraph] Paragraph is 381 words with no heading/list break — likely to be split across retrieval chunks, losing context.",
+      "howToFix": "Break the paragraph up with a heading, list or shorter paragraphs so each piece makes sense when retrieved alone.",
+      "scope": "page",
+      "file": "content/why-camelmind.mdx",
+      "slugs": [
+        "/camelmind-vs-other-tools"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "content-negotiation",
+      "status": "warn",
+      "message": "proxy.ts doesn't handle `Accept: text/markdown`, so agents that request the normal page URL with that header get HTML.",
+      "howToFix": "In proxy.ts, when a non-API page request has `Accept` containing text/markdown, rewrite it to /api/llms/<slug> (same as the .md rewrite) and return Content-Type: text/markdown; charset=utf-8 from that route. Add `Vary: Accept` to the HTML response.",
+      "scope": "site"
+    },
+    {
+      "checkId": "llms-txt-coverage",
+      "status": "warn",
+      "message": "3 content file(s) aren't referenced by any nav entry, so agents can't discover them: content/getting-started/quickstart.mdx, content/reference/cli.mdx, content/reference/configuration.mdx.",
+      "items": [
+        "content/getting-started/quickstart.mdx",
+        "content/reference/cli.mdx",
+        "content/reference/configuration.mdx"
+      ],
+      "howToFix": "Add each file to a nav yml with a slug and `roles: []` if it should be public, or delete it. If it's reusable content, move it to content/_partials/.",
+      "scope": "site"
+    },
+    {
+      "checkId": "llms-txt-links-markdown",
+      "status": "warn",
+      "message": "None of the 40 page links in llms.txt end in .md. Agents following them fetch full HTML, which is larger and noisier than the markdown the site already serves.",
+      "howToFix": "In lib/llms-txt.ts append `.md` to each page URL (`${baseUrl}${entry.slug}.md`).",
+      "scope": "site"
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "info",
+      "line": 59,
+      "excerpt": "<Tabs>",
+      "message": "[opaque-jsx] Raw <Tabs>/<Steps> component tags are what an AI actually ingests here — make sure each tab/step restates enough context to stand alone, since they'll appear concatenated with no visual boundary.",
+      "howToFix": "Make sure each tab or step names its own context (OS, cloud, product) so it makes sense once all tabs are concatenated.",
+      "scope": "page",
+      "file": "content/before-you-begin/install-git.mdx",
+      "slugs": [
+        "/before-you-begin/install-git"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "info",
+      "line": 46,
+      "excerpt": "<Tabs>",
+      "message": "[opaque-jsx] Raw <Tabs>/<Steps> component tags are what an AI actually ingests here — make sure each tab/step restates enough context to stand alone, since they'll appear concatenated with no visual boundary.",
+      "howToFix": "Make sure each tab or step names its own context (OS, cloud, product) so it makes sense once all tabs are concatenated.",
+      "scope": "page",
+      "file": "content/before-you-begin/install-nodejs.mdx",
+      "slugs": [
+        "/before-you-begin/install-nodejs"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "info",
+      "line": 25,
+      "excerpt": "<Tabs>",
+      "message": "[opaque-jsx] Raw <Tabs>/<Steps> component tags are what an AI actually ingests here — make sure each tab/step restates enough context to stand alone, since they'll appear concatenated with no visual boundary.",
+      "howToFix": "Make sure each tab or step names its own context (OS, cloud, product) so it makes sense once all tabs are concatenated.",
+      "scope": "page",
+      "file": "content/before-you-begin/install-vscode.mdx",
+      "slugs": [
+        "/before-you-begin/install-vscode"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "info",
+      "line": 27,
+      "excerpt": "<Steps>",
+      "message": "[opaque-jsx] Raw <Tabs>/<Steps> component tags are what an AI actually ingests here — make sure each tab/step restates enough context to stand alone, since they'll appear concatenated with no visual boundary.",
+      "howToFix": "Make sure each tab or step names its own context (OS, cloud, product) so it makes sense once all tabs are concatenated.",
+      "scope": "page",
+      "file": "content/before-you-begin/no-git-path.mdx",
+      "slugs": [
+        "/before-you-begin/deploy-without-git"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "info",
+      "line": 38,
+      "excerpt": "This section summarizes [Mintlify's authentication setup documentation](https://www.mintlify.com/doc",
+      "message": "[weak-heading-context] Section opens with \"this\" instead of restating its subject — if this chunk is retrieved on its own, the pronoun has nothing to refer to.",
+      "howToFix": "Start the first sentence of the section with its subject (the product, feature or step name) instead of 'it/this/that'.",
+      "scope": "page",
+      "file": "content/comparisons/mintlify-vs-camelmind-rbac.mdx",
+      "slugs": [
+        "/comparisons/mintlify-vs-camelmind-rbac"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "info",
+      "line": 21,
+      "excerpt": "<Steps>",
+      "message": "[opaque-jsx] Raw <Tabs>/<Steps> component tags are what an AI actually ingests here — make sure each tab/step restates enough context to stand alone, since they'll appear concatenated with no visual boundary.",
+      "howToFix": "Make sure each tab or step names its own context (OS, cloud, product) so it makes sense once all tabs are concatenated.",
+      "scope": "page",
+      "file": "content/deployment/vercel.mdx",
+      "slugs": [
+        "/deployment/deploy-to-vercel"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "info",
+      "line": 65,
+      "excerpt": "CamelMind flattens interactive MDX components into plain text. Interactive components like `<Tabs>` ",
+      "message": "[opaque-jsx] Raw <Tabs>/<Steps> component tags are what an AI actually ingests here — make sure each tab/step restates enough context to stand alone, since they'll appear concatenated with no visual boundary.",
+      "howToFix": "Make sure each tab or step names its own context (OS, cloud, product) so it makes sense once all tabs are concatenated.",
+      "scope": "page",
+      "file": "content/features/ai-view.mdx",
+      "slugs": [
+        "/features/ai-view"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "info",
+      "line": 33,
+      "excerpt": "<Steps>",
+      "message": "[opaque-jsx] Raw <Tabs>/<Steps> component tags are what an AI actually ingests here — make sure each tab/step restates enough context to stand alone, since they'll appear concatenated with no visual boundary.",
+      "howToFix": "Make sure each tab or step names its own context (OS, cloud, product) so it makes sense once all tabs are concatenated.",
+      "scope": "page",
+      "file": "content/features/api-reference.mdx",
+      "slugs": [
+        "/features/api-reference"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "info",
+      "line": 433,
+      "excerpt": "It is important to distinguish between a **normal rate limit denial** (when a caller exceeds their q",
+      "message": "[weak-heading-context] Section opens with \"it\" instead of restating its subject — if this chunk is retrieved on its own, the pronoun has nothing to refer to.",
+      "howToFix": "Start the first sentence of the section with its subject (the product, feature or step name) instead of 'it/this/that'.",
+      "scope": "page",
+      "file": "content/features/mcp-rate-limiting.mdx",
+      "slugs": [
+        "/features/apply-rate-limit-mcp-server"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "info",
+      "line": 101,
+      "excerpt": "<Steps>",
+      "message": "[opaque-jsx] Raw <Tabs>/<Steps> component tags are what an AI actually ingests here — make sure each tab/step restates enough context to stand alone, since they'll appear concatenated with no visual boundary.",
+      "howToFix": "Make sure each tab or step names its own context (OS, cloud, product) so it makes sense once all tabs are concatenated.",
+      "scope": "page",
+      "file": "content/features/mcp-server.mdx",
+      "slugs": [
+        "/features/mcp-server"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "info",
+      "line": 59,
+      "excerpt": "<Steps>",
+      "message": "[opaque-jsx] Raw <Tabs>/<Steps> component tags are what an AI actually ingests here — make sure each tab/step restates enough context to stand alone, since they'll appear concatenated with no visual boundary.",
+      "howToFix": "Make sure each tab or step names its own context (OS, cloud, product) so it makes sense once all tabs are concatenated.",
+      "scope": "page",
+      "file": "content/features/vale-integration.mdx",
+      "slugs": [
+        "/features/vale-integration"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "info",
+      "line": 107,
+      "excerpt": "<Steps>",
+      "message": "[opaque-jsx] Raw <Tabs>/<Steps> component tags are what an AI actually ingests here — make sure each tab/step restates enough context to stand alone, since they'll appear concatenated with no visual boundary.",
+      "howToFix": "Make sure each tab or step names its own context (OS, cloud, product) so it makes sense once all tabs are concatenated.",
+      "scope": "page",
+      "file": "content/getting-started/mdx-components.mdx",
+      "slugs": [
+        "/getting-started/mdx-components"
+      ],
+      "public": true
+    },
+    {
+      "checkId": "agent-readability",
+      "status": "info",
+      "line": 101,
+      "excerpt": "<Steps>",
+      "message": "[opaque-jsx] Raw <Tabs>/<Steps> component tags are what an AI actually ingests here — make sure each tab/step restates enough context to stand alone, since they'll appear concatenated with no visual boundary.",
+      "howToFix": "Make sure each tab or step names its own context (OS, cloud, product) so it makes sense once all tabs are concatenated.",
+      "scope": "page",
+      "file": "content/getting-started/migrate-from-docusaurus-mkdocs.mdx",
+      "slugs": [
+        "/getting-started/migrate-from-docusaurus-mkdocs"
+      ],
+      "public": true
+    }
+  ],
+  "pages": [
+    {
+      "file": "content/features/mcp-rate-limiting.mdx",
+      "slugs": [
+        "/features/apply-rate-limit-mcp-server"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 20580,
+      "worst": "fail"
+    },
+    {
+      "file": "content/features/mcp-server.mdx",
+      "slugs": [
+        "/features/mcp-server"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 16043,
+      "worst": "info"
+    },
+    {
+      "file": "content/getting-started/navigation.mdx",
+      "slugs": [
+        "/getting-started/navigation"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 14686,
+      "worst": "pass"
+    },
+    {
+      "file": "content/features/vale-integration.mdx",
+      "slugs": [
+        "/features/vale-integration"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 12763,
+      "worst": "info"
+    },
+    {
+      "file": "content/features/run-rag-check.mdx",
+      "slugs": [
+        "/features/run-rag-check"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 12394,
+      "worst": "warn"
+    },
+    {
+      "file": "content/getting-started/migrate-from-docusaurus-mkdocs.mdx",
+      "slugs": [
+        "/getting-started/migrate-from-docusaurus-mkdocs"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 10934,
+      "worst": "warn"
+    },
+    {
+      "file": "content/comparisons/mintlify-vs-camelmind-rbac.mdx",
+      "slugs": [
+        "/comparisons/mintlify-vs-camelmind-rbac"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 10283,
+      "worst": "warn"
+    },
+    {
+      "file": "content/reference/env-vars.mdx",
+      "slugs": [
+        "/deployment/environment-variables"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 10182,
+      "worst": "pass"
+    },
+    {
+      "file": "content/features/offline-package-and-pdf-export.mdx",
+      "slugs": [
+        "/features/offline-package-and-pdf-export"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 9283,
+      "worst": "pass"
+    },
+    {
+      "file": "content/features/agent-crawler-discoverability.mdx",
+      "slugs": [
+        "/features/agent-crawler-discoverability"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 9216,
+      "worst": "warn"
+    },
+    {
+      "file": "content/getting-started/project-structure.mdx",
+      "slugs": [
+        "/getting-started/project-structure"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 8535,
+      "worst": "pass"
+    },
+    {
+      "file": "content/comparisons/fern-vs-camelmind-rbac.mdx",
+      "slugs": [
+        "/comparisons/fern-vs-camelmind-rbac"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 7940,
+      "worst": "warn"
+    },
+    {
+      "file": "content/before-you-begin/markdown-in-10.mdx",
+      "slugs": [
+        "/before-you-begin/markdown-in-10"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 7773,
+      "worst": "pass"
+    },
+    {
+      "file": "content/features/last-updated.mdx",
+      "slugs": [
+        "/features/last-updated"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 6792,
+      "worst": "pass"
+    },
+    {
+      "file": "content/features/auth-rbac.mdx",
+      "slugs": [
+        "/features/auth-rbac"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 6657,
+      "worst": "pass"
+    },
+    {
+      "file": "content/why-camelmind.mdx",
+      "slugs": [
+        "/camelmind-vs-other-tools"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 6380,
+      "worst": "warn"
+    },
+    {
+      "file": "content/getting-started/writing-content.mdx",
+      "slugs": [
+        "/getting-started/writing-content"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 6252,
+      "worst": "pass"
+    },
+    {
+      "file": "content/features/ai-view.mdx",
+      "slugs": [
+        "/features/ai-view"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 6126,
+      "worst": "warn"
+    },
+    {
+      "file": "content/getting-started/multiple-doc-sites.mdx",
+      "slugs": [
+        "/getting-started/multiple-doc-sites"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 6105,
+      "worst": "pass"
+    },
+    {
+      "file": "content/features/agent-friendliness-check.mdx",
+      "slugs": [
+        "/features/run-agent-friendliness-check"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 6097,
+      "worst": "warn"
+    },
+    {
+      "file": "content/features/api-reference.mdx",
+      "slugs": [
+        "/features/api-reference"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 5873,
+      "worst": "info"
+    },
+    {
+      "file": "content/features/llms-docs.mdx",
+      "slugs": [
+        "/features/llms-txt"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 4594,
+      "worst": "pass"
+    },
+    {
+      "file": "content/getting-started/mdx-components.mdx",
+      "slugs": [
+        "/getting-started/mdx-components"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 4519,
+      "worst": "info"
+    },
+    {
+      "file": "content/before-you-begin/install-nodejs.mdx",
+      "slugs": [
+        "/before-you-begin/install-nodejs"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 4204,
+      "worst": "info"
+    },
+    {
+      "file": "content/before-you-begin/no-git-path.mdx",
+      "slugs": [
+        "/before-you-begin/deploy-without-git"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 4140,
+      "worst": "fail"
+    },
+    {
+      "file": "content/changelog/v0-3-5.mdx",
+      "slugs": [
+        "/changelog/v0-3-5"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 3758,
+      "worst": "fail"
+    },
+    {
+      "file": "content/getting-started/installation.mdx",
+      "slugs": [
+        "/getting-started/installation"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 3716,
+      "worst": "pass"
+    },
+    {
+      "file": "content/before-you-begin/install-git.mdx",
+      "slugs": [
+        "/before-you-begin/install-git"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 3565,
+      "worst": "info"
+    },
+    {
+      "file": "content/deployment/vercel.mdx",
+      "slugs": [
+        "/deployment/deploy-to-vercel"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 3303,
+      "worst": "info"
+    },
+    {
+      "file": "content/before-you-begin/install-vscode.mdx",
+      "slugs": [
+        "/before-you-begin/install-vscode"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 3000,
+      "worst": "info"
+    },
+    {
+      "file": "content/features/feedback-widget.mdx",
+      "slugs": [
+        "/features/feedback-widget"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 2785,
+      "worst": "pass"
+    },
+    {
+      "file": "content/before-you-begin/git-repository.mdx",
+      "slugs": [
+        "/before-you-begin/git-repository"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 2747,
+      "worst": "pass"
+    },
+    {
+      "file": "content/changelog/v0-3-3.mdx",
+      "slugs": [
+        "/changelog/v0-3-3"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 2503,
+      "worst": "pass"
+    },
+    {
+      "file": "content/changelog/v0-3-1.mdx",
+      "slugs": [
+        "/changelog/v0-3-1"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 2444,
+      "worst": "pass"
+    },
+    {
+      "file": "content/deployment/docker.mdx",
+      "slugs": [
+        "/deployment/docker-self-hosting"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 2339,
+      "worst": "pass"
+    },
+    {
+      "file": "content/features/use-doc-offline.mdx",
+      "slugs": [
+        "/features/use-doc-offline"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 1828,
+      "worst": "pass"
+    },
+    {
+      "file": "content/changelog/v0-3-4.mdx",
+      "slugs": [
+        "/changelog/v0-3-4"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 1666,
+      "worst": "pass"
+    },
+    {
+      "file": "content/changelog/v0-3-2.mdx",
+      "slugs": [
+        "/changelog/v0-3-2"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 1457,
+      "worst": "pass"
+    },
+    {
+      "file": "content/changelog/v0-2-17.mdx",
+      "slugs": [
+        "/changelog/v0-2-17"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 1451,
+      "worst": "pass"
+    },
+    {
+      "file": "content/overview.mdx",
+      "slugs": [
+        "/what-is-camelmind"
+      ],
+      "versions": [
+        "latest"
+      ],
+      "public": true,
+      "characters": 728,
+      "worst": "pass"
+    }
+  ]
+}
