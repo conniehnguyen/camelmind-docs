@@ -11,6 +11,7 @@ import { getRemoteLastUpdated } from "@/lib/git-history"
 import { preprocessTabs } from "@/lib/remark-tabs"
 import { getSession, hasAccess, pageRequiresAuth, shouldRedirectToLogin } from "@/lib/auth"
 import { getConfig, isAuthEnabled, showLastUpdated, showLastUpdateAuthor, showFeedbackWidget, showDocComments } from "@/lib/config"
+import { mcpSettings, siteUrl, MCP_PATH } from "@/lib/mcp/config"
 import { loadVersions, getVersionFromSlug, getNavForVersion } from "@/lib/versions"
 import { TopNav } from "@/components/Nav/TopNav"
 import { Sidebar } from "@/components/Sidebar/Sidebar"
@@ -148,6 +149,11 @@ export default async function DocPage({ params }: Props) {
   const canSeeAiView = (aiViewConfig?.enabled ?? true)
     && (!authEnabled || aiViewRoles.length === 0 || (session ? hasAccess(aiViewRoles, session.roles) : false))
   const showRagCheck = await canSeeRagCheck(session)
+  const offline = process.env.OFFLINE_MODE === "true"
+  const mcpS = mcpSettings()
+  const mcp = !offline && mcpS.enabled
+    ? { name: mcpS.name, url: `${siteUrl()}${MCP_PATH}`, mode: mcpS.mode }
+    : undefined
 
   // Frontmatter `last_updated` is an explicit author override — skip the
   // remote lookup and trust it. Otherwise prefer the GitHub/GitLab API
@@ -182,9 +188,10 @@ export default async function DocPage({ params }: Props) {
                     <DocActions
                       file={navEntry.file}
                       downloadPdf={frontmatter.download_pdf}
-                      offline={process.env.OFFLINE_MODE === "true"}
+                      offline={offline}
                       aiViewHref={canSeeAiView ? `/ai-view${fullSlug}` : undefined}
                       ragCheckHref={showRagCheck ? ragCheckHref(fullSlug) : undefined}
+                      mcp={mcp}
                     />
                   </div>
                 }

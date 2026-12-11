@@ -58,6 +58,10 @@ const config: CamelMindConfig = {
       enabled: true,
       directive: "For a complete documentation index, see /llms.txt. To read any public page as Markdown, append .md to the URL.",
     },
+    mcp: {
+      enabled: true,
+      mode: "public", // public | private
+    },
   },
 }
 

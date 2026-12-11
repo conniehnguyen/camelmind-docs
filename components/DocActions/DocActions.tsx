@@ -1,6 +1,7 @@
 "use client"
 
 import { FileText, Download, FlaskConical, Sparkles } from "lucide-react"
+import { McpConnect } from "@/components/McpConnect/McpConnect"
 
 type Props = {
   file: string
@@ -8,9 +9,10 @@ type Props = {
   offline?: boolean
   aiViewHref?: string
   ragCheckHref?: string
+  mcp?: { name: string; url: string; mode: "public" | "private" }
 }
 
-export function DocActions({ file, downloadPdf, offline, aiViewHref, ragCheckHref }: Props) {
+export function DocActions({ file, downloadPdf, offline, aiViewHref, ragCheckHref, mcp }: Props) {
   // In offline builds, /api/raw doesn't exist; only show PDF download if present.
   if (offline) {
     if (!downloadPdf) return null
@@ -77,6 +79,7 @@ export function DocActions({ file, downloadPdf, offline, aiViewHref, ragCheckHre
           Download PDF
         </a>
       )}
+      {mcp && <McpConnect name={mcp.name} url={mcp.url} mode={mcp.mode} />}
     </div>
   )
 }
